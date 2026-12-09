@@ -216,13 +216,13 @@ export function Review(p: Props) {
 
         <section className="bn-rv-card">
           <h3 className="bn-rv-title">Receiver details</h3>
-          <Row label="Receiver's name" emphasize bordered={false}>
+          <Row label="Receiver's name" emphasize compact bordered={false}>
             {c.firstName} {c.lastName}
           </Row>
-          <Row label="Phone number" emphasize bordered={false}>
+          <Row label="Phone number" emphasize compact bordered={false}>
             {phoneLabel(c.phoneNumber, customerCountry(c))}
           </Row>
-          <Row label="Email address" emphasize bordered={false}>
+          <Row label="Email address" emphasize compact bordered={false}>
             <span className="bn-break">{c.email}</span>
           </Row>
         </section>

@@ -236,6 +236,7 @@ body.bn-locked { overflow: hidden; }
 .bn-rv-adjust:hover, .bn-rv-maplink:hover { text-decoration: underline; }
 .bn-rv-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; }
 .bn-rv-row.is-compact { padding: 6px 0; }
+.bn-rv-title + .bn-rv-row.is-compact { padding-top: 16px; }
 .bn-rv-row.is-bordered { border-bottom: 1px solid #f2f2f2; }
 .bn-rv-row > span:first-child { font-size: 14px; color: #8a8a8a; flex: none; }
 .bn-rv-row > span:last-child { min-width: 0; text-align: right; font-size: 16px; font-weight: 500; color: #141414; }
