@@ -1,6 +1,7 @@
 // "Review & Submit", then "Submit Booking?" → API submit → the order page.
-import { Banknote, ChevronLeft, Mail } from "lucide-react"
-import { useRef, useState } from "react"
+import { MoneyWavy as PiMoneyWavy } from "@phosphor-icons/react"
+import { ChevronLeft, Mail } from "lucide-react"
+import { useRef, useState, type ReactNode } from "react"
 import { api, ApiError } from "../api/client"
 import type { CreateResponse, Instruction } from "../api/types"
 import {
@@ -105,149 +106,150 @@ export function Review(p: Props) {
         <h2 className="bn-review-title">Review &amp; Submit</h2>
         <p className="bn-review-sub">You are {buying ? "buying" : "selling"} foreign bank notes</p>
 
-        <section className="bn-card">
-          <h3>Transaction details</h3>
-          <div className="bn-kv bn-kv-lg">
-            <span>You pay</span>
-            <span className="bn-kv-right">
-              <span className="bn-row">
+        <section className="bn-rv-card">
+          <h3 className="bn-rv-title">Transaction details</h3>
+          <div className="bn-rv-amount bn-rv-pay">
+            <span className="bn-rv-big">You pay</span>
+            <span className="bn-rv-right">
+              <span className="bn-rv-amt">
                 <MethodChip instruction={payWith} />
-                <b>
-                  {b.FromCurrency} {money(pay)}
-                </b>
+                <b>{b.FromCurrency} {money(pay)}</b>
               </span>
               {alignmentChoices(b) && (
-                <button type="button" className="bn-link" onClick={p.onAdjust}>
+                <button type="button" className="bn-rv-adjust" onClick={p.onAdjust}>
                   Adjust the amount again
                 </button>
               )}
             </span>
           </div>
-          <div className="bn-kv">
-            <span>Exchange rate</span>
-            <span>{rateText(b.FromCurrency, b.ToCurrency, b.Rate)}</span>
-          </div>
-          <div className="bn-kv">
-            <span>Fee</span>
-            <span>0.00</span>
-          </div>
-          <div className="bn-kv bn-kv-lg bn-kv-top">
-            <span>You get</span>
-            <span className="bn-kv-right bn-row">
+          <Row label="Exchange rate" compact bordered={false}>
+            {rateText(b.FromCurrency, b.ToCurrency, b.Rate)}
+          </Row>
+          <Row label="Fee" compact>
+            0
+          </Row>
+          <div className="bn-rv-amount bn-rv-get">
+            <span className="bn-rv-big">You get</span>
+            <span className="bn-rv-amt">
               <MethodChip instruction={getWith} named={!buying} />
-              <b>
-                {b.ToCurrency} {money(get)}
-              </b>
+              <b>{b.ToCurrency} {money(get)}</b>
             </span>
           </div>
         </section>
 
         {local && (
-          <section className="bn-card">
-            <h3>{buying ? "Paying method" : "Receiving method"}</h3>
-            <div className="bn-method is-selected is-static">
-              <span className="bn-method-ico">
-                <MethodIcon instruction={local} />
-              </span>
-              <span className="bn-method-text">
-                <b>{local.Title}</b>
-                <small>
-                  <RichText text={local.Description} />
-                </small>
-              </span>
-              <Btn variant="soft" size="sm" className="bn-change" onClick={p.onChangePaying}>
-                Change
-              </Btn>
-            </div>
+          <section className="bn-rv-card">
+            <h3 className="bn-rv-title">{buying ? "Paying method" : "Receiving method"}</h3>
+            <div className="bn-rv-body">
+              <div className="bn-rv-paybox">
+                <span className="bn-rv-paymain">
+                  <span className="bn-rv-payico">
+                    <MethodIcon instruction={local} />
+                  </span>
+                  <span className="bn-rv-paytext">
+                    <b>{local.Title}</b>
+                    {local.Description && (
+                      <small>
+                        <RichText text={local.Description} />
+                      </small>
+                    )}
+                  </span>
+                </span>
+                <button type="button" className="bn-rv-change bn-rv-change-gold" onClick={p.onChangePaying}>
+                  Change
+                </button>
+              </div>
 
-            {account === "interac" && (
-              <>
-                <TextInput
-                  name={INTERAC_EMAIL}
-                  label={buying ? "Interac Request Email" : "Interac Email"}
-                  required
-                  type="email"
-                  autoComplete="email"
-                  maxLength={100}
-                  icon={<Mail size={18} />}
-                  value={guestValue(INTERAC_EMAIL, ch, c)}
-                  onChange={(v) => setField(INTERAC_EMAIL, v)}
-                  error={showErr(INTERAC_EMAIL)}
-                />
-                {buying && (
-                  <Notice image="InteracLogo" title="This money must come from your account">
-                    Only pay from an account in your name. We reject payments from anyone else, even family or friends. We
-                    will send the payment request to this email.
+              {account === "interac" && (
+                <>
+                  <TextInput
+                    name={INTERAC_EMAIL}
+                    label={buying ? "Interac Request Email" : "Interac Email"}
+                    required
+                    type="email"
+                    autoComplete="email"
+                    maxLength={100}
+                    icon={<Mail size={18} />}
+                    value={guestValue(INTERAC_EMAIL, ch, c)}
+                    onChange={(v) => setField(INTERAC_EMAIL, v)}
+                    error={showErr(INTERAC_EMAIL)}
+                  />
+                  {buying && (
+                    <Notice image="InteracLogo" title="This money must come from your account">
+                      Only pay from an account in your name. We reject payments from anyone else, even family or friends.
+                      We will send the payment request to this email.
+                    </Notice>
+                  )}
+                </>
+              )}
+
+              {account === "bank" && (
+                <>
+                  <div className="bn-grid-2 bn-rv-grid">
+                    <TextInput label="First Name" required value={c.firstName} onChange={() => undefined} disabled />
+                    <TextInput label="Last Name" required value={c.lastName} onChange={() => undefined} disabled />
+                    <TextInput label="Currency" required value={BANK_FIXED.Currency} onChange={() => undefined} disabled />
+                    <TextInput label="Country" required value={BANK_FIXED.Country} onChange={() => undefined} disabled />
+                    {BANK_INPUTS.map((f) => (
+                      <TextInput
+                        key={f.name}
+                        name={f.name}
+                        label={f.label}
+                        required
+                        inputMode={f.digits ? "numeric" : undefined}
+                        maxLength={f.max}
+                        value={ch.fieldValues[f.name] ?? ""}
+                        onChange={(v) => setField(f.name, f.digits ? v.replace(/\D/g, "") : v)}
+                        error={showErr(f.name)}
+                      />
+                    ))}
+                  </div>
+                  <Notice icon="Info">
+                    We make the payment only to a bank account under your name. Payments to anyone else's account, even
+                    family or friends, will be rejected.
                   </Notice>
-                )}
-              </>
-            )}
-
-            {account === "bank" && (
-              <>
-                <div className="bn-grid-2">
-                  <TextInput label="First Name" required value={c.firstName} onChange={() => undefined} disabled />
-                  <TextInput label="Last Name" required value={c.lastName} onChange={() => undefined} disabled />
-                  <TextInput label="Currency" required value={BANK_FIXED.Currency} onChange={() => undefined} disabled />
-                  <TextInput label="Country" required value={BANK_FIXED.Country} onChange={() => undefined} disabled />
-                  {BANK_INPUTS.map((f) => (
-                    <TextInput
-                      key={f.name}
-                      name={f.name}
-                      label={f.label}
-                      required
-                      inputMode={f.digits ? "numeric" : undefined}
-                      maxLength={f.max}
-                      value={ch.fieldValues[f.name] ?? ""}
-                      onChange={(v) => setField(f.name, f.digits ? v.replace(/\D/g, "") : v)}
-                      error={showErr(f.name)}
-                    />
-                  ))}
-                </div>
-                <Notice icon="Info">
-                  We make the payment only to a bank account under your name. Payments to anyone else's account, even
-                  family or friends, will be rejected.
-                </Notice>
-              </>
-            )}
+                </>
+              )}
+            </div>
           </section>
         )}
 
-        <section className="bn-card">
-          <h3>Receiver details</h3>
-          <div className="bn-kv">
-            <span>Receiver's name</span>
-            <span>
-              {c.firstName} {c.lastName}
-            </span>
-          </div>
-          <div className="bn-kv">
-            <span>Phone number</span>
-            <span>{phoneLabel(c.phoneNumber, customerCountry(c))}</span>
-          </div>
-          <div className="bn-kv">
-            <span>Email address</span>
+        <section className="bn-rv-card">
+          <h3 className="bn-rv-title">Receiver details</h3>
+          <Row label="Receiver's name" emphasize bordered={false}>
+            {c.firstName} {c.lastName}
+          </Row>
+          <Row label="Phone number" emphasize bordered={false}>
+            {phoneLabel(c.phoneNumber, customerCountry(c))}
+          </Row>
+          <Row label="Email address" emphasize bordered={false}>
             <span className="bn-break">{c.email}</span>
-          </div>
+          </Row>
         </section>
 
         {(pickup || foreign) && (
-          <section className="bn-card">
-            <h3>{pickup ? "Selected location" : "Receiving method"}</h3>
-            <div className="bn-place">
-              <span>
-                <b>{pickup ? pickup.label : foreign?.Title}</b>
-                {pickup?.address && (
-                  <small>
-                    {pickup.address}
-                    {" • "}
-                    <HoursMapLink place={placeFromOption(pickup)} />
-                  </small>
-                )}
-              </span>
-              <Btn variant="soft" size="sm" className="bn-change" onClick={p.onChangeDetails}>
-                Change
-              </Btn>
+          <section className="bn-rv-card">
+            <h3 className="bn-rv-title">{pickup ? "Selected location" : "Receiving method"}</h3>
+            <div className="bn-rv-body">
+              <div className="bn-rv-locbox">
+                <span className="bn-rv-loctext">
+                  <b>{pickup ? pickup.label : foreign?.Title}</b>
+                  {pickup && (
+                    <small>
+                      {pickup.address && (
+                        <>
+                          {pickup.address}
+                          <span className="bn-rv-dot">•</span>
+                        </>
+                      )}
+                      <HoursMapLink place={placeFromOption(pickup)} className="bn-rv-maplink" />
+                    </small>
+                  )}
+                </span>
+                <button type="button" className="bn-rv-change" onClick={p.onChangeDetails}>
+                  Change
+                </button>
+              </div>
             </div>
           </section>
         )}
@@ -294,13 +296,23 @@ function MethodChip({ instruction: i, named }: { instruction: Instruction | null
   if (isCash(i))
     return (
       <span className="bn-cash">
-        <Banknote size={14} /> Cash
+        <PiMoneyWavy size={14} weight="fill" aria-hidden /> Cash
       </span>
     )
   if (!named || !i) return null
   return (
     <span className="bn-cash">
-      <MethodIcon instruction={i} size={14} /> {i.Title ?? i.PaymentMethod}
+      <MethodIcon instruction={i} size={14} fill /> {i.Title ?? i.PaymentMethod}
     </span>
+  )
+}
+
+/** A label/value row of the review cards (as the app's reviewRow). */
+function Row(p: { label: string; children: ReactNode; emphasize?: boolean; bordered?: boolean; compact?: boolean }) {
+  return (
+    <div className={["bn-rv-row", p.compact && "is-compact", p.bordered !== false && "is-bordered"].filter(Boolean).join(" ")}>
+      <span>{p.label}</span>
+      <span className={p.emphasize ? "is-strong" : undefined}>{p.children}</span>
+    </div>
   )
 }

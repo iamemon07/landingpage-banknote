@@ -10,6 +10,7 @@
     "zip": "npm run build && node scripts/zip.mjs"
   },
   "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
     "libphonenumber-js": "^1.13.18",
     "lucide-react": "^1.89.0",
     "react": "^19.2.0",

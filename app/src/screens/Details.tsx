@@ -1,6 +1,7 @@
 // The booking page (Figma "Book foreign bank notes"): receiving method → contact details and location →
 // how to pay us → terms. Fields appear as the previous part is chosen, as in the designs.
 // Every method, location and extra field comes from the booked request (API create), nothing is hard-coded.
+import { Circle as PiCircle, RadioButton as PiRadioButton } from "@phosphor-icons/react"
 import { Mail, MapPin, Package, User } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { api } from "../api/client"
@@ -20,11 +21,12 @@ import {
   visibleFields,
   type Choices,
   type Customer,
+  iconKey,
 } from "../lib/booking"
 import { phoneOk } from "../lib/phone"
 import { placeFromOption } from "../lib/places"
 import { RichText } from "../lib/text"
-import { Alert, Btn, Checkbox, Dropdown, HoursMapLink, MethodIcon, Notice, PhoneInput, TextInput, TimerPill, type DropOption } from "../ui"
+import { Alert, Btn, Checkbox, Dropdown, FieldError, HoursMapLink, MethodIcon, Notice, PhoneInput, TextInput, TimerPill, type DropOption } from "../ui"
 import { Summary } from "./Summary"
 
 type Props = {
@@ -210,7 +212,7 @@ export function Details(p: Props) {
                   />
                 ))}
               </div>
-              {show("paying") && <small className="bn-err">{errs.paying}</small>}
+              <FieldError>{show("paying") && errs.paying}</FieldError>
               {localFields.map((f) => (
                 <InstructionInput key={f.name} field={f} instruction={local} value={ch.fieldValues[f.name] ?? ""} onChange={(v) => setField(f.name, v)} error={show(f.name)} />
               ))}
@@ -267,25 +269,38 @@ export function Details(p: Props) {
   )
 }
 
-/** A payment option card ("How would you like to pay us?"). */
+/** A payment option card ("How would you like to pay us?"), as the app's SelectableMethodCard (gold accent, radio). */
 function MethodCard({ instruction: i, selected, onSelect }: { instruction: Instruction; selected: boolean; onSelect: () => void }) {
+  const on = selected && i.IsActive
   return (
     <button
       type="button"
       role="radio"
-      aria-checked={selected}
+      aria-checked={on}
       disabled={!i.IsActive}
       onClick={onSelect}
-      className={`bn-method${selected ? " is-selected" : ""}`}
+      className={`bn-method${on ? " is-selected" : ""}`}
     >
-      <span className="bn-method-ico">
-        <MethodIcon instruction={i} />
-      </span>
+      {iconKey(i) === "interac" ? (
+        <span className="bn-method-logo">
+          <MethodIcon instruction={i} />
+        </span>
+      ) : (
+        <span className="bn-method-ico">
+          <MethodIcon instruction={i} size={22} />
+        </span>
+      )}
       <span className="bn-method-text">
         <b>{i.Title ?? i.PaymentMethod}</b>
-        <small>{i.IsActive ? <RichText text={i.Description} /> : "Coming soon"}</small>
+        {i.Description && (
+          <small>
+            <RichText text={i.Description} />
+          </small>
+        )}
       </span>
-      <span className="bn-radio" aria-hidden />
+      <span className="bn-method-radio" aria-hidden>
+        {on ? <PiRadioButton size={20} weight="fill" /> : <PiCircle size={20} />}
+      </span>
     </button>
   )
 }

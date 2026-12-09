@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.4.0
+Stable tag: 0.4.3
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,17 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 0.4.3 =
+* Payment option cards match the app (SelectableMethodCard, gold): white cards, #FFB82E border and tint when selected, gold icon and radio.
+
+= 0.4.2 =
+* Browser autofill no longer paints the fields blue.
+
+= 0.4.1 =
+* Inputs match the app: 48px pill, label on the top border once filled, placeholder with a red star, warning icon on errors.
+* Review & Submit matches the app: gold paying-method box with #FFEED0 Change, grey location card, Cash / method badges, app colours and type.
+* Country-code menu scrolls in one place only; app (Phosphor) method icons.
 
 = 0.4.0 =
 * Phone number with a country picker (all countries, Canada first), sent as +<code><number>.

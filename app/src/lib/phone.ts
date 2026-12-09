@@ -68,6 +68,9 @@ export const phoneLabel = (digits: string, iso: CountryCode) => `+${callingCode(
 export function phoneFromApi(v: string | null | undefined): string | null {
   if (!v) return null
   const p = parsePhoneNumberFromString(v)
-  if (!p?.country) return v
-  return `+${p.countryCallingCode} ${new AsYouType(p.country).input(String(p.nationalNumber))}`
+  if (!p) return v
+  // Numbers the metadata can't place (e.g. a 555 test number) still format by calling code.
+  const iso = p.country ?? (p.countryCallingCode === "1" ? "CA" : undefined)
+  if (!iso) return p.formatInternational()
+  return `+${p.countryCallingCode} ${new AsYouType(iso).input(String(p.nationalNumber))}`
 }

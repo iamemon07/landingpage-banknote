@@ -1,6 +1,5 @@
 // Shared building blocks, styled after the Figma "Book foreign bank notes" screens (see styles.css).
 import {
-  Banknote,
   Check,
   ChevronDown,
   Clock,
@@ -11,12 +10,16 @@ import {
   Phone,
   Search,
   TriangleAlert,
-  Landmark,
-  Package,
-  ReceiptText,
-  Truck,
   X,
 } from "lucide-react"
+import {
+  Bank as PiBank,
+  MoneyWavy as PiMoneyWavy,
+  Package as PiPackage,
+  Receipt as PiReceipt,
+  Van as PiVan,
+  WarningCircle as PiWarningCircle,
+} from "@phosphor-icons/react"
 import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import type { CountryCode } from "libphonenumber-js"
@@ -152,7 +155,7 @@ export function TimerPill({ until, onEnd }: { until: string | null; onEnd?: () =
   )
 }
 
-// ── Form fields (pill inputs with a floating label) ───────────────────────────────────────────────────────────────
+// ── Form fields (as the app's Input: the label sits on the top border once there is a value) ───────────────────────────────────────────────────────────────
 type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "prefix"> & {
   label: string
   icon?: ReactNode
@@ -160,23 +163,47 @@ type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "pref
   error?: string
   onChange: (v: string) => void
 }
+const Star = () => <span className="bn-star"> *</span>
+
+/** Floating label on the border (filled) or a placeholder with a red star (empty). */
+function FieldLabel({ id, label, required, filled }: { id?: string; label: string; required?: boolean; filled: boolean }) {
+  return filled ? (
+    <label htmlFor={id} className="bn-float">
+      {label}
+      {required && <Star />}
+    </label>
+  ) : (
+    <label htmlFor={id} className="bn-ph">
+      {label}
+      {required && <Star />}
+    </label>
+  )
+}
+
+export function FieldError({ children }: { children?: ReactNode }) {
+  if (!children) return null
+  return (
+    <small className="bn-err" role="alert">
+      <PiWarningCircle size={16} aria-hidden />
+      <span>{children}</span>
+    </small>
+  )
+}
+
 export function TextInput({ label, icon, prefix, error, onChange, required, className, ...rest }: InputProps) {
   const id = useId()
   const filled = String(rest.value ?? "") !== ""
   return (
     <div className={cx("bn-field", className)}>
-      <div className={cx("bn-input", filled && "is-filled", error && "is-error")}>
+      <div className={cx("bn-input", !!(icon || prefix) && "has-pre", filled && "is-filled", error && "is-error", rest.disabled && "is-disabled")}>
         {icon && <span className="bn-ico">{icon}</span>}
         {prefix}
         <span className="bn-inwrap">
-          <input id={id} {...rest} placeholder=" " onChange={(e) => onChange(e.target.value)} aria-invalid={!!error} />
-          <label htmlFor={id}>
-            {label}
-            {required && " *"}
-          </label>
+          <FieldLabel id={id} label={label} required={required} filled={filled} />
+          <input id={id} {...rest} placeholder="" onChange={(e) => onChange(e.target.value)} aria-invalid={!!error} />
         </span>
       </div>
-      {error && <small className="bn-err">{error}</small>}
+      <FieldError>{error}</FieldError>
     </div>
   )
 }
@@ -215,9 +242,10 @@ export function Dropdown(props: {
 
   return (
     <div className={cx("bn-field", "bn-drop")} ref={ref}>
-      <div className={cx("bn-input", "bn-select", selected && "is-filled", props.error && "is-error", open && "is-open")}>
+      <div className={cx("bn-input", "bn-select", !!props.icon && "has-pre", selected && "is-filled", props.error && "is-error", open && "is-open")}>
         {props.icon && <span className="bn-ico">{props.icon}</span>}
         <span className="bn-inwrap">
+          <FieldLabel label={props.label} required={props.required} filled={!!selected} />
           <button
             type="button"
             className="bn-select-btn"
@@ -228,10 +256,6 @@ export function Dropdown(props: {
           >
             <span className="bn-select-value">{selected ? selected.title : ""}</span>
           </button>
-          <label>
-            {props.label}
-            {props.required && " *"}
-          </label>
         </span>
         {selected && props.aside}
         <ChevronDown size={18} className="bn-chev" aria-hidden />
@@ -263,7 +287,7 @@ export function Dropdown(props: {
         </ul>
       )}
       {props.hint && <small className="bn-hint">{props.hint}</small>}
-      {props.error && <small className="bn-err">{props.error}</small>}
+      <FieldError>{props.error}</FieldError>
     </div>
   )
 }
@@ -286,14 +310,15 @@ export function Flag({ currency, size = 18 }: { currency: string; size?: number 
   return src ? <img src={src} alt="" width={size} height={size} className="bn-flag" /> : null
 }
 
-export function MethodIcon({ instruction, size = 20 }: { instruction: Instruction; size?: number }) {
+export function MethodIcon({ instruction, size = 20, fill }: { instruction: Instruction; size?: number; fill?: boolean }) {
   const k = iconKey(instruction)
+  const weight = fill ? "fill" : "regular"
   if (k === "interac") return <img src={asset("media/interac.png")} alt="Interac" className="bn-interac" />
-  if (k === "van") return <Truck size={size} />
-  if (k === "package") return <Package size={size} />
-  if (k === "money") return <Banknote size={size} />
-  if (k === "receipt") return <ReceiptText size={size} />
-  return <Landmark size={size} />
+  if (k === "van") return <PiVan size={size} weight={weight} />
+  if (k === "package") return <PiPackage size={size} weight={weight} />
+  if (k === "money") return <PiMoneyWavy size={size} weight={weight} />
+  if (k === "receipt") return <PiReceipt size={size} weight={weight} />
+  return <PiBank size={size} weight={weight} />
 }
 
 export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
@@ -444,7 +469,7 @@ export function PhoneInput(props: {
 
   return (
     <div className="bn-field bn-drop" ref={ref}>
-      <div className={cx("bn-input", filled && "is-filled", props.error && "is-error", open && "is-open")}>
+      <div className={cx("bn-input", "has-pre", filled && "is-filled", props.error && "is-error", open && "is-open")}>
         <button
           type="button"
           className="bn-cc"
@@ -461,21 +486,18 @@ export function PhoneInput(props: {
           <ChevronDown size={14} aria-hidden />
         </button>
         <span className="bn-inwrap">
+          <FieldLabel id={id} label={props.label} required={props.required} filled={filled} />
           <input
             id={id}
             name={props.name}
             type="tel"
             autoComplete="tel-national"
             inputMode="tel"
-            placeholder=" "
+            placeholder=""
             value={formatNational(props.digits, props.country)}
             onChange={(e) => typed(e.target.value)}
             aria-invalid={!!props.error}
           />
-          <label htmlFor={id}>
-            {props.label}
-            {props.required && " *"}
-          </label>
         </span>
       </div>
       {open && (
@@ -514,7 +536,7 @@ export function PhoneInput(props: {
           </ul>
         </div>
       )}
-      {props.error && <small className="bn-err">{props.error}</small>}
+      <FieldError>{props.error}</FieldError>
     </div>
   )
 }
