@@ -60,7 +60,7 @@ export function Adjust({ open, booking, options, value, onApply, onClose }: Prop
           </button>
         ))}
       </div>
-      <div className="bn-modal-actions bn-modal-actions-end">
+      <div className="bn-modal-actions bn-modal-actions-end bn-adjust-actions">
         <Btn onClick={() => pick && onApply(pick)} disabled={!pick}>
           Apply the Changes
         </Btn>

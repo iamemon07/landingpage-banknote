@@ -11,6 +11,8 @@ import type {
   RequestStatus,
   SubmitRequest,
 } from "../api/types"
+import type { CountryCode } from "libphonenumber-js"
+import { DEFAULT_PHONE_COUNTRY, isPhoneCountry, phoneE164 } from "./phone"
 
 export type PairQuote = {
   ref: string // reference currency, CAD
@@ -106,7 +108,7 @@ export function customerFieldValue(f: InstructionField, c: Customer): string | n
     return `${c.firstName} ${c.lastName}`.trim()
   }
   if (k === "email" || has("emailaddress")) return c.email.trim()
-  if (k === "phone" || has("phonenumber")) return c.phoneNumber.trim()
+  if (k === "phone" || has("phonenumber")) return customerPhone(c)
   return null
 }
 
@@ -231,7 +233,11 @@ export function chosenAmounts(c: CreateResponse, alignmentKey: string | null) {
 export const isOther = (v: string) => /^other\b/i.test(v.trim())
 
 // ── Submit ────────────────────────────────────────────────────────────────────────────────────────────────────────
-export type Customer = { firstName: string; lastName: string; email: string; phoneNumber: string }
+/** phoneNumber holds the national digits; phoneCountry the ISO code picked next to it (Canada by default). */
+export type Customer = { firstName: string; lastName: string; email: string; phoneNumber: string; phoneCountry?: string }
+
+export const customerCountry = (c: Customer): CountryCode => (isPhoneCountry(c.phoneCountry) ? c.phoneCountry : DEFAULT_PHONE_COUNTRY)
+export const customerPhone = (c: Customer) => phoneE164(c.phoneNumber, customerCountry(c))
 
 export type Choices = {
   receivingId: number | null // foreign instruction
@@ -275,7 +281,7 @@ export function buildSubmit(c: CreateResponse, customer: Customer, ch: Choices):
     firstName: customer.firstName.trim(),
     lastName: customer.lastName.trim(),
     email: customer.email.trim(),
-    phoneNumber: customer.phoneNumber.trim(),
+    phoneNumber: customerPhone(customer),
   }
 }
 
@@ -314,14 +320,3 @@ export const money = (n: number) =>
   n.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
-
-/** Canadian numbers: 10 digits shown as (123) 456-7890, sent as +11234567890. */
-export const phoneDigits = (v: string) => v.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").slice(0, 10)
-export const formatPhone = (v: string) => {
-  const d = phoneDigits(v)
-  if (d.length < 4) return d
-  if (d.length < 7) return `(${d.slice(0, 3)}) ${d.slice(3)}`
-  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`
-}
-export const phoneForApi = (v: string) => "+1" + phoneDigits(v)
-export const phoneDisplay = (v: string) => `+1 ${formatPhone(v)}`

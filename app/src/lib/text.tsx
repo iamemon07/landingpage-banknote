@@ -47,10 +47,23 @@ function clean(node: Node, key: string): ReactNode {
 }
 
 /** Renders a small HTML string with only basic formatting kept (no attributes, scripts or styles). */
-export function SafeHtml({ html, className }: { html: string | null | undefined; className?: string }) {
+export function SafeHtml({ html, className, inline }: { html: string | null | undefined; className?: string; inline?: boolean }) {
   if (!html) return null
   const doc = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html")
   const root = doc.body.firstElementChild
   if (!root) return null
-  return <div className={className}>{Array.from(root.childNodes).map((n, i) => clean(n, String(i)))}</div>
+  const kids = Array.from(root.childNodes).map((n, i) => clean(n, String(i)))
+  return inline ? <span className={className}>{kids}</span> : <div className={className}>{kids}</div>
+}
+
+const HAS_TAG = /<\/?[a-z][^>]*>/i
+
+/**
+ * A description from the API: HTML when it has tags (e.g. "It takes <b>0-1 business days</b>"), as the app renders
+ * it; plain text gets the duration in bold.
+ */
+export function RichText({ text }: { text: string | null | undefined }) {
+  if (!text) return null
+  if (HAS_TAG.test(text)) return <SafeHtml html={text} inline />
+  return <>{emphasizeDuration(text)}</>
 }

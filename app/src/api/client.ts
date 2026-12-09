@@ -10,6 +10,7 @@ import type {
   ExchangePair,
   SubmitRequest,
   SubmitResponse,
+  TrackingResponse,
 } from "./types"
 
 export { ApiError }
@@ -52,4 +53,7 @@ export const api = {
     call<SubmitResponse>("submit", { ...body, ...bot }),
 
   details: (requestId: string) => call<DetailsResponse>("details", { requestId }),
+
+  /** Status timeline (back-end publicTracking). */
+  tracking: (requestId: string) => call<TrackingResponse>("tracking", { requestId }),
 }

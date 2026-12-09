@@ -18,15 +18,16 @@ import {
   isPickupField,
   instructionFields,
   money,
-  phoneDisplay,
-  phoneForApi,
+  customerCountry,
   pickupOptions,
   rateText,
   type Choices,
   type Customer,
 } from "../lib/booking"
-import { emphasizeDuration } from "../lib/text"
-import { Alert, Btn, MethodIcon, Modal, Notice, TextInput, TimerPill } from "../ui"
+import { phoneLabel } from "../lib/phone"
+import { placeFromOption } from "../lib/places"
+import { RichText } from "../lib/text"
+import { Alert, Btn, HoursMapLink, MethodIcon, Modal, Notice, TextInput, TimerPill } from "../ui"
 
 type Props = {
   booking: CreateResponse
@@ -48,7 +49,7 @@ export function Review(p: Props) {
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
-  const [touched, setTouched] = useState(false)
+  const [seen, setSeen] = useState<Set<string>>(() => new Set())
   const honeypot = useRef<HTMLInputElement>(null)
 
   const local = findInstruction(b.LocalInstructions, ch.payingId)
@@ -62,21 +63,17 @@ export function Review(p: Props) {
   const getWith = buying ? foreign : local
   const account = guestAccountKind(b, ch.payingId)
   const accountErrs = guestAccountErrors(b, c, ch)
-  const showErr = (k: string) => (touched ? accountErrs[k] ?? "" : "")
+  const showErr = (k: string) => (seen.has(k) ? accountErrs[k] ?? "" : "")
+  const accountReady = Object.keys(accountErrs).length === 0
   const setField = (name: string, v: string) => p.onChoices({ ...ch, fieldValues: { ...ch.fieldValues, [name]: v } })
 
   function askSubmit() {
-    setTouched(true)
-    if (Object.keys(accountErrs).length) {
-      setErr("Please complete the highlighted fields.")
-      return
-    }
     setErr("")
     setConfirm(true)
   }
 
   async function submit() {
-    const body = buildSubmit(b, { ...c, phoneNumber: phoneForApi(c.phoneNumber) }, ch)
+    const body = buildSubmit(b, c, ch)
     if ("error" in body) {
       setConfirm(false)
       setErr(body.error)
@@ -101,7 +98,10 @@ export function Review(p: Props) {
         <TimerPill until={b.ExpireDateTime} onEnd={p.onExpired} />
       </div>
 
-      <div className="bn-review">
+      <div className="bn-review" onBlur={(e) => {
+        const name = (e.target as HTMLInputElement).name
+        if (name && !seen.has(name)) setSeen(new Set(seen).add(name))
+      }}>
         <h2 className="bn-review-title">Review &amp; Submit</h2>
         <p className="bn-review-sub">You are {buying ? "buying" : "selling"} foreign bank notes</p>
 
@@ -151,7 +151,9 @@ export function Review(p: Props) {
               </span>
               <span className="bn-method-text">
                 <b>{local.Title}</b>
-                <small>{emphasizeDuration(local.Description)}</small>
+                <small>
+                  <RichText text={local.Description} />
+                </small>
               </span>
               <Btn variant="soft" size="sm" className="bn-change" onClick={p.onChangePaying}>
                 Change
@@ -161,6 +163,7 @@ export function Review(p: Props) {
             {account === "interac" && (
               <>
                 <TextInput
+                  name={INTERAC_EMAIL}
                   label={buying ? "Interac Request Email" : "Interac Email"}
                   required
                   type="email"
@@ -190,6 +193,7 @@ export function Review(p: Props) {
                   {BANK_INPUTS.map((f) => (
                     <TextInput
                       key={f.name}
+                      name={f.name}
                       label={f.label}
                       required
                       inputMode={f.digits ? "numeric" : undefined}
@@ -219,7 +223,7 @@ export function Review(p: Props) {
           </div>
           <div className="bn-kv">
             <span>Phone number</span>
-            <span>{phoneDisplay(c.phoneNumber)}</span>
+            <span>{phoneLabel(c.phoneNumber, customerCountry(c))}</span>
           </div>
           <div className="bn-kv">
             <span>Email address</span>
@@ -236,14 +240,8 @@ export function Review(p: Props) {
                 {pickup?.address && (
                   <small>
                     {pickup.address}
-                    {pickup.googleMapsUrl && (
-                      <>
-                        {" • "}
-                        <a href={pickup.googleMapsUrl} target="_blank" rel="noopener">
-                          Hours &amp; Map
-                        </a>
-                      </>
-                    )}
+                    {" • "}
+                    <HoursMapLink place={placeFromOption(pickup)} />
                   </small>
                 )}
               </span>
@@ -261,7 +259,7 @@ export function Review(p: Props) {
           <Btn variant="outline" onClick={p.onBack}>
             <ChevronLeft size={18} /> Back
           </Btn>
-          <Btn variant="yellow" onClick={askSubmit}>
+          <Btn variant="yellow" onClick={askSubmit} disabled={!accountReady} title={accountReady ? undefined : "Complete the account details above"}>
             Submit Booking
           </Btn>
         </div>

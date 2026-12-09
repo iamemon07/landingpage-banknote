@@ -9,12 +9,11 @@ import { asset, RLBN } from "../config"
 import {
   chosenAmounts,
   EMAIL_RE,
+  customerCountry,
   findInstruction,
-  formatPhone,
   isBuying,
   isOther,
   isPickupField,
-  phoneDigits,
   pickupOptions,
   soleActive,
   validateFields,
@@ -22,8 +21,10 @@ import {
   type Choices,
   type Customer,
 } from "../lib/booking"
-import { emphasizeDuration } from "../lib/text"
-import { Alert, Btn, Checkbox, Dropdown, Flag, MethodIcon, Notice, TextInput, TimerPill, type DropOption } from "../ui"
+import { phoneOk } from "../lib/phone"
+import { placeFromOption } from "../lib/places"
+import { RichText } from "../lib/text"
+import { Alert, Btn, Checkbox, Dropdown, HoursMapLink, MethodIcon, Notice, PhoneInput, TextInput, TimerPill, type DropOption } from "../ui"
 import { Summary } from "./Summary"
 
 type Props = {
@@ -49,7 +50,7 @@ export function detailsErrors(booking: CreateResponse, c: Customer, ch: Choices)
     receiving: foreign?.IsActive ? "" : buying ? "Choose a receiving method" : "Choose how you'd like to pay",
     firstName: c.firstName.trim() ? "" : "Enter your first name",
     lastName: c.lastName.trim() ? "" : "Enter your last name",
-    phoneNumber: phoneDigits(c.phoneNumber).length === 10 ? "" : "Enter a 10-digit phone number",
+    phoneNumber: phoneOk(c.phoneNumber, customerCountry(c)) ? "" : c.phoneNumber ? "Check the phone number" : "Enter your phone number",
     email: EMAIL_RE.test(c.email.trim()) && c.email.trim().length <= 50 ? "" : "Enter a valid email",
     ...validateFields(foreignFields, ch.fieldValues),
     paying: local?.IsActive ? "" : buying ? "Choose how you'd like to pay" : "Choose how you'd like to receive your money",
@@ -67,7 +68,9 @@ function localOnlyFields(local: Instruction | null, foreignFields: InstructionFi
 
 export function Details(p: Props) {
   const { booking, customer: c, choices: ch } = p
-  const [touched, setTouched] = useState(false)
+  // Errors show for a field once the guest has left it, so an untouched form isn't all red.
+  const [seen, setSeen] = useState<Set<string>>(() => new Set())
+  const markSeen = (name: string | undefined) => name && !seen.has(name) && setSeen(new Set(seen).add(name))
   const [account, setAccount] = useState<"" | "exists">("")
   const payRef = useRef<HTMLDivElement>(null)
 
@@ -82,7 +85,7 @@ export function Details(p: Props) {
   const { pay, get } = chosenAmounts(booking, ch.alignmentKey)
 
   const errs = detailsErrors(booking, c, ch)
-  const show = (k: string) => (touched ? errs[k] ?? "" : "")
+  const show = (k: string) => (seen.has(k) ? errs[k] ?? "" : "")
   // Progressive reveal: contact + location once receiving is chosen; paying once those are complete.
   const receivingDone = !errs.receiving
   const contactKeys = ["firstName", "lastName", "phoneNumber", "email", ...foreignFields.map((f) => f.name)]
@@ -113,7 +116,7 @@ export function Details(p: Props) {
   const receivingOptions: DropOption[] = booking.ForeignInstructions.map((i) => ({
     value: String(i.Id),
     title: i.Title ?? i.PaymentMethod ?? "Receiving method",
-    subtitle: i.IsActive ? i.Description : "Coming soon",
+    subtitle: i.IsActive ? <RichText text={i.Description} /> : "Coming soon",
     icon: <MethodIcon instruction={i} />,
     disabled: !i.IsActive,
     badge: i.IsActive ? undefined : "Coming soon",
@@ -130,7 +133,7 @@ export function Details(p: Props) {
       </div>
 
       <div className="bn-cols">
-        <div className="bn-form">
+        <div className="bn-form" onBlur={(e) => markSeen((e.target as HTMLInputElement).name)}>
           <Summary booking={booking} pay={pay} get={get} />
 
           <h2 className="bn-h2">Details</h2>
@@ -154,23 +157,19 @@ export function Details(p: Props) {
           {receivingDone && (
             <>
               <div className="bn-grid-2">
-                <TextInput label="First Name" required icon={<User size={18} />} autoComplete="given-name" maxLength={99} value={c.firstName} onChange={setC("firstName")} error={show("firstName")} />
-                <TextInput label="Last Name" required icon={<User size={18} />} autoComplete="family-name" maxLength={99} value={c.lastName} onChange={setC("lastName")} error={show("lastName")} />
-                <TextInput
+                <TextInput name="firstName" label="First Name" required icon={<User size={18} />} autoComplete="given-name" maxLength={99} value={c.firstName} onChange={setC("firstName")} error={show("firstName")} />
+                <TextInput name="lastName" label="Last Name" required icon={<User size={18} />} autoComplete="family-name" maxLength={99} value={c.lastName} onChange={setC("lastName")} error={show("lastName")} />
+                <PhoneInput
+                  name="phoneNumber"
                   label="Phone Number"
                   required
-                  type="tel"
-                  autoComplete="tel-national"
-                  prefix={
-                    <span className="bn-cc">
-                      <Flag currency="CAD" size={14} /> +1
-                    </span>
-                  }
-                  value={formatPhone(c.phoneNumber)}
-                  onChange={(v) => p.onCustomer({ ...c, phoneNumber: phoneDigits(v) })}
+                  country={customerCountry(c)}
+                  digits={c.phoneNumber}
+                  onChange={(phoneCountry, phoneNumber) => p.onCustomer({ ...c, phoneCountry, phoneNumber })}
                   error={show("phoneNumber")}
                 />
                 <TextInput
+                  name="email"
                   label="Email Address"
                   required
                   type="email"
@@ -218,6 +217,7 @@ export function Details(p: Props) {
 
               {booking.PurposeOfTransaction && (
                 <ComplianceSelect
+                  name="purpose"
                   label="Purpose of transaction"
                   options={booking.PurposeOfTransaction}
                   value={ch.purpose}
@@ -228,6 +228,7 @@ export function Details(p: Props) {
               )}
               {booking.SourceOfFund && (
                 <ComplianceSelect
+                  name="source"
                   label="Source of funds"
                   options={booking.SourceOfFund}
                   value={ch.source}
@@ -252,18 +253,10 @@ export function Details(p: Props) {
             <Btn variant="outline" onClick={p.onCancel}>
               Cancel
             </Btn>
-            {/* Looks disabled until complete (as in the designs) but still answers a click by showing what's missing. */}
-            <Btn
-              className={valid ? "" : "is-muted"}
-              onClick={() => {
-                setTouched(true)
-                if (valid) p.onCreate()
-              }}
-            >
+            <Btn disabled={!valid} title={valid ? undefined : "Complete the form and accept the Terms & Conditions"} onClick={p.onCreate}>
               Create Booking
             </Btn>
           </div>
-          {!valid && touched && <Alert>{p.agreed ? "Please complete the highlighted fields." : "Please complete the form and accept the Terms & Conditions."}</Alert>}
         </div>
 
         <figure className="bn-hero" aria-hidden>
@@ -290,7 +283,7 @@ function MethodCard({ instruction: i, selected, onSelect }: { instruction: Instr
       </span>
       <span className="bn-method-text">
         <b>{i.Title ?? i.PaymentMethod}</b>
-        <small>{i.IsActive ? emphasizeDuration(i.Description) : "Coming soon"}</small>
+        <small>{i.IsActive ? <RichText text={i.Description} /> : "Coming soon"}</small>
       </span>
       <span className="bn-radio" aria-hidden />
     </button>
@@ -310,7 +303,6 @@ function InstructionInput(props: {
   if (isPickupField(f)) {
     const options = pickupOptions(props.instruction)
     const selected = options.find((o) => o.value === props.value)
-    const mapUrl = selected?.googleMapsUrl
     return (
       <Dropdown
         label={label === f.name ? "Location" : label}
@@ -320,13 +312,7 @@ function InstructionInput(props: {
         error={props.error}
         onChange={props.onChange}
         options={options.map((o) => ({ value: o.value, title: o.label, subtitle: o.address, icon: <MapPin size={18} /> }))}
-        aside={
-          mapUrl ? (
-            <a className="bn-maplink" href={mapUrl} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>
-              Hours &amp; Map
-            </a>
-          ) : null
-        }
+        aside={<HoursMapLink place={placeFromOption(selected)} />}
         hint={selected?.address ? <span className="bn-addr">ⓘ {selected.address}</span> : null}
       />
     )
@@ -343,11 +329,12 @@ function InstructionInput(props: {
       />
     )
   }
-  return <TextInput label={label} required={f.isRequired ?? f.required ?? true} value={props.value} onChange={props.onChange} error={props.error} />
+  return <TextInput name={f.name} label={label} required={f.isRequired ?? f.required ?? true} value={props.value} onChange={props.onChange} error={props.error} />
 }
 
 /** Purpose / source of funds (above the threshold). "Other" asks for the text. */
 function ComplianceSelect(props: {
+  name: string
   label: string
   options: Array<{ label: string; value: string }>
   value: string
@@ -366,7 +353,7 @@ function ComplianceSelect(props: {
         options={props.options.map((o) => ({ value: o.value, title: o.label }))}
       />
       {isOther(props.value) && (
-        <TextInput label={`${props.label} (please specify)`} required maxLength={500} value={props.other} onChange={(v) => props.onChange(props.value, v)} error={props.error} />
+        <TextInput name={props.name} label={`${props.label} (please specify)`} required maxLength={500} value={props.other} onChange={(v) => props.onChange(props.value, v)} error={props.error} />
       )}
     </>
   )

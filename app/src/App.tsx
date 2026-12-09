@@ -21,7 +21,7 @@ type Flow = {
   startedAt: number
 }
 
-const emptyCustomer: Customer = { firstName: "", lastName: "", email: "", phoneNumber: "" }
+const emptyCustomer: Customer = { firstName: "", lastName: "", email: "", phoneNumber: "", phoneCountry: "CA" }
 
 function startFlow(booking: CreateResponse): Flow {
   return {

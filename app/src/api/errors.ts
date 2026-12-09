@@ -8,4 +8,4 @@ export class ApiError extends Error {
   }
 }
 
-export type Route = "pairs" | "book" | "email-exists" | "submit" | "details"
+export type Route = "pairs" | "book" | "email-exists" | "submit" | "details" | "tracking"

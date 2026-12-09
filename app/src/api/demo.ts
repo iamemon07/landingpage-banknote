@@ -2,7 +2,7 @@
 // Bookings are kept in localStorage so the order link (?ref=) works after a reload.
 // Shapes follow the guest API (banknotepublic.service.ts): instruction cards, pickupLocation options, notices.
 import { ApiError, type Route } from "./errors"
-import type { CreateResponse, DetailsResponse, ExchangePair, Instruction, InstructionField, SubmitRequest } from "./types"
+import type { CreateResponse, DetailsResponse, ExchangePair, Instruction, InstructionField, SubmitRequest, TrackingResponse } from "./types"
 
 const PAIRS: Array<[string, number, number]> = [
   // foreign, Sell rate (foreign per 1 CAD), Buy rate (CAD per 1 foreign)
@@ -56,6 +56,8 @@ const PICKUP_FIELD: InstructionField = {
       value: "Toronto Retail Shop",
       address: "111 Queens Quay W, Toronto, ON M5J 2T5, Canada",
       googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=111+Queens+Quay+W+Toronto",
+      location: "43.6400,-79.3800",
+      tel: "+1 647-343-1011",
       available: HOURS,
     },
     {
@@ -159,7 +161,7 @@ export async function demo(route: Route, b: Record<string, unknown>): Promise<un
 
   const s = all()[String(b.requestId)]
   if (!s?.submit) throw new ApiError("rejected", "We could not find this booking.", 404)
-  return details(s)
+  return route === "tracking" ? tracking(s) : details(s)
 }
 
 function book(from: string, to: string, foreign: number): CreateResponse {
@@ -197,7 +199,7 @@ function book(from: string, to: string, foreign: number): CreateResponse {
     Debit: null,
     LocalInstructions: fromRef ? [
       card(1, "LocalCurrency", "WIRE", "Domestic Wire Transfer", "Payment instructions will be shared after the booking creation. It usually takes 0-1 business days to arrive", "CAD", { IconType: "bank" }),
-      card(2, "LocalCurrency", "ETRANSFER", "E-Transfer", "An E-transfer request will be sent to your email to complete the payment. It usually takes 0-1 business days to arrive.", "CAD", { IconType: "interac", Fields: [BANK_ACCOUNT_FIELD] }),
+      card(2, "LocalCurrency", "ETRANSFER", "E-Transfer", "An E-transfer request will be sent to your email to complete the payment. It takes <b>0-1 business days</b> to arrive.", "CAD", { IconType: "interac", Fields: [BANK_ACCOUNT_FIELD] }),
       card(3, "LocalCurrency", "CASH_PICKUP", "Cash", "Payable at location selected", "CAD", { IconType: "money", Fields: [PICKUP_FIELD] }),
       card(4, "LocalCurrency", "BILLPAYMENT", "Bill Payment", "Payment instructions will be shared after the payment creation. It usually takes 3-4 business days to arrive", "CAD", { IconType: "receipt" }),
     ] : [
@@ -346,5 +348,54 @@ function details(s: Stored): DetailsResponse {
       : null,
     Notices: notices,
     Receipts: [],
+  }
+}
+
+/** Same recipes as the back-end's banknote-tracking.builder (flow from which side pays / gets cash). */
+function tracking(s: Stored): TrackingResponse {
+  const c = s.create
+  const sub = s.submit as SubmitRequest
+  const fromRef = c.FromCurrency === "CAD"
+  const local = c.LocalInstructions.find((i) => i.Id === sub.LocalInstructionId)
+  const foreign = c.ForeignInstructions.find((i) => i.Id === sub.ForeignInstructionId)
+  const paying = fromRef ? local : foreign
+  const receiving = fromRef ? foreign : local
+  const cash = (m?: string | null) => m === "CASH_PICKUP" || m === "CASH_DELIVERY"
+  const where = sub.FieldValues?.find((f) => f.name === "pickupLocation")?.value ?? "the branch"
+  const map = PICKUP_FIELD.options?.find((o) => o.value === where)?.googleMapsUrl
+  const action = map ? { label: "Hours & Map", url: map } : null
+  const now = new Date().toISOString()
+  const done = (key: string, label: string, description: string) => ({ key, label, description, state: "completed" as const, startedAt: now, completedAt: now, timestamp: now, action: null })
+  const pend = (key: string, label: string, act: TrackingResponse["steps"][number]["action"] = null) => ({ key, label, description: null, state: "pending" as const, startedAt: null, completedAt: null, timestamp: null, action: act })
+  const payCash = cash(paying?.PaymentMethod)
+  const getCash = cash(receiving?.PaymentMethod)
+  const flow: TrackingResponse["flow"] = payCash ? (getCash ? "CASH_TO_CASH" : "CASH_TO_OTHER") : "OTHER_TO_CASH"
+  const first = done("ORDER_BOOKED", "Order Submitted", "You successfully submitted a Bank Notes order.")
+  const steps =
+    flow === "OTHER_TO_CASH"
+      ? [
+          first,
+          { key: "BOOKING_FUNDING", label: "Funding In Progress", description: "We are waiting to receive your funds.", state: "current" as const, startedAt: now, completedAt: null, timestamp: now, action: null },
+          pend("BANK_NOTES_PREPARATION", "Bank Notes Preparation"),
+          pend("PICKUP", `Pickup • at ${where}`),
+        ]
+      : [
+          first,
+          { key: "AWAITING_DROP_OFF", label: `Awaiting Payment • at ${where}`, description: "We are waiting for you to come to the branch and pay your cash", state: "current" as const, startedAt: now, completedAt: null, timestamp: now, action },
+          ...(flow === "CASH_TO_CASH"
+            ? [pend("BANK_NOTES_PREPARATION", "Bank Notes Preparation"), pend("PICKUP", `Pickup • at ${where}`)]
+            : [pend("TRANSFER_VERIFICATION", "Transfer Verification"), pend("PAYOUT_PROCESS", "Payout Process")]),
+        ]
+  return {
+    requestId: c.RequestId ?? "",
+    status: s.status,
+    flow,
+    fromCurrency: c.FromCurrency,
+    toCurrency: c.ToCurrency,
+    reference: null,
+    paymentMethod: paying?.Title ?? null,
+    expireDateTime: c.ExpireDateTime,
+    userMarkedPaid: null,
+    steps,
   }
 }

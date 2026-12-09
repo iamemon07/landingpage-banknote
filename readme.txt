@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,12 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 0.4.0 =
+* Phone number with a country picker (all countries, Canada first), sent as +<code><number>.
+* "Hours & Map" opens the location popup (open hours, map, branch phone) on the booking page, Review and the order page.
+* Order Updates: status timeline from the back-end (publicTracking) with the confirmation number when paying in cash or once paid.
+* Method descriptions render the HTML the API sends; Create Booking / Submit Booking stay disabled until the form is complete; Copy Order Link works where the Clipboard API is blocked.
 
 = 0.3.0 =
 * Selling foreign notes for CAD: pay in cash at a branch, receive by Local Bank Transfer (guest enters the bank details) or cash.

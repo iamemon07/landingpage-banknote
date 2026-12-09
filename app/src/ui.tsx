@@ -7,6 +7,9 @@ import {
   Copy,
   Info,
   Lightbulb,
+  MapPin,
+  Phone,
+  Search,
   TriangleAlert,
   Landmark,
   Package,
@@ -15,10 +18,14 @@ import {
   X,
 } from "lucide-react"
 import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react"
+import { createPortal } from "react-dom"
+import type { CountryCode } from "libphonenumber-js"
 import type { Instruction } from "./api/types"
 import { asset, RLBN } from "./config"
 import { iconKey } from "./lib/booking"
 import { flagUrl } from "./lib/text"
+import { callingCode, countryFlagUrl, formatNational, nationalDigits, PHONE_COUNTRIES } from "./lib/phone"
+import { mapEmbedUrl, type Place } from "./lib/places"
 
 const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(" ")
 
@@ -35,7 +42,7 @@ export function Page({ children, login, wide }: { children: ReactNode; login?: b
           </span>}
         {login && (
           <a className="bn-btn bn-btn-outline bn-btn-sm bn-login" href={RLBN.signin}>
-            Existing account? Log in
+            <span className="bn-demo-long">Existing account? </span>Log in
           </a>
         )}
       </header>
@@ -70,7 +77,7 @@ export function Btn({ children, onClick, variant = "dark", size = "md", disabled
 }
 
 // ── Modal ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-export function Modal(props: { open: boolean; onClose?: () => void; children: ReactNode; size?: "sm" | "md" | "lg"; label: string }) {
+export function Modal(props: { open: boolean; onClose?: () => void; children: ReactNode; size?: "sm" | "md" | "lg" | "map"; label: string }) {
   const { open, onClose } = props
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -87,12 +94,21 @@ export function Modal(props: { open: boolean; onClose?: () => void; children: Re
     }
   }, [open, onClose])
   if (!open) return null
-  return (
-    <div className="bn-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
+  // Rendered at the page root, so a modal opened from inside a field (Hours & Map) isn't nested in it.
+  return createPortal(
+    <div
+      className="bn-overlay"
+      onMouseDown={(e) => {
+        e.stopPropagation()
+        if (e.target === e.currentTarget) onClose?.()
+      }}
+      onClick={(e) => e.stopPropagation()}
+    >
       <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={props.label} className={cx("bn-modal", `bn-modal-${props.size ?? "md"}`)}>
         {props.children}
       </div>
-    </div>
+    </div>,
+    document.querySelector(".bn") ?? document.body,
   )
 }
 
@@ -152,11 +168,13 @@ export function TextInput({ label, icon, prefix, error, onChange, required, clas
       <div className={cx("bn-input", filled && "is-filled", error && "is-error")}>
         {icon && <span className="bn-ico">{icon}</span>}
         {prefix}
-        <input id={id} {...rest} placeholder=" " onChange={(e) => onChange(e.target.value)} aria-invalid={!!error} />
-        <label htmlFor={id}>
-          {label}
-          {required && " *"}
-        </label>
+        <span className="bn-inwrap">
+          <input id={id} {...rest} placeholder=" " onChange={(e) => onChange(e.target.value)} aria-invalid={!!error} />
+          <label htmlFor={id}>
+            {label}
+            {required && " *"}
+          </label>
+        </span>
       </div>
       {error && <small className="bn-err">{error}</small>}
     </div>
@@ -199,20 +217,22 @@ export function Dropdown(props: {
     <div className={cx("bn-field", "bn-drop")} ref={ref}>
       <div className={cx("bn-input", "bn-select", selected && "is-filled", props.error && "is-error", open && "is-open")}>
         {props.icon && <span className="bn-ico">{props.icon}</span>}
-        <button
-          type="button"
-          className="bn-select-btn"
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-          onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-        >
-          <span className="bn-select-value">{selected ? selected.title : ""}</span>
-        </button>
-        <label>
-          {props.label}
-          {props.required && " *"}
-        </label>
+        <span className="bn-inwrap">
+          <button
+            type="button"
+            className="bn-select-btn"
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+            onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+          >
+            <span className="bn-select-value">{selected ? selected.title : ""}</span>
+          </button>
+          <label>
+            {props.label}
+            {props.required && " *"}
+          </label>
+        </span>
         {selected && props.aside}
         <ChevronDown size={18} className="bn-chev" aria-hidden />
       </div>
@@ -285,7 +305,8 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
       aria-label={done ? "Copied" : `${label}`}
       title={done ? "Copied" : label}
       onClick={() =>
-        navigator.clipboard?.writeText(text).then(() => {
+        void copyText(text).then((ok) => {
+          if (!ok) return
           setDone(true)
           setTimeout(() => setDone(false), 1500)
         })
@@ -351,5 +372,226 @@ export function Notice(props: {
         {props.children && <div className="bn-notice-body">{props.children}</div>}
       </div>
     </div>
+  )
+}
+
+/** Copies text; falls back to a hidden textarea where the Clipboard API is missing or blocked by the host. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    /* blocked: try the old way */
+  }
+  const ta = document.createElement("textarea")
+  ta.value = text
+  ta.setAttribute("readonly", "")
+  ta.style.position = "fixed"
+  ta.style.top = "-1000px"
+  document.body.appendChild(ta)
+  ta.select()
+  let ok = false
+  try {
+    ok = document.execCommand("copy")
+  } catch {
+    ok = false
+  }
+  ta.remove()
+  return ok
+}
+
+// ── Phone number with a country picker (like the app's DynamicPhoneNumber) ──────────────────────────────────────
+export function PhoneInput(props: {
+  label: string
+  required?: boolean
+  name?: string
+  country: CountryCode
+  digits: string
+  error?: string
+  onChange: (country: CountryCode, digits: string) => void
+}) {
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  const [q, setQ] = useState("")
+  const ref = useRef<HTMLDivElement>(null)
+  const search = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!open) return
+    search.current?.focus()
+    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
+    document.addEventListener("mousedown", close)
+    return () => document.removeEventListener("mousedown", close)
+  }, [open])
+
+  const term = q.trim().toLowerCase().replace(/^\+/, "")
+  const list = term
+    ? PHONE_COUNTRIES.filter((c) => c.name.toLowerCase().includes(term) || c.iso.toLowerCase() === term || c.code.startsWith(term))
+    : PHONE_COUNTRIES
+  const filled = props.digits !== ""
+
+  function typed(v: string) {
+    // A pasted "+44 7911 123456" switches the country.
+    if (v.trim().startsWith("+")) {
+      const digits = v.replace(/\D/g, "")
+      const match = PHONE_COUNTRIES.filter((c) => digits.startsWith(c.code)).sort((a, b) => b.code.length - a.code.length)[0]
+      const iso = match && (match.code === callingCode(props.country) ? props.country : match.iso)
+      if (iso) return props.onChange(iso, nationalDigits(v, iso))
+    }
+    props.onChange(props.country, nationalDigits(v, props.country))
+  }
+
+  return (
+    <div className="bn-field bn-drop" ref={ref}>
+      <div className={cx("bn-input", filled && "is-filled", props.error && "is-error", open && "is-open")}>
+        <button
+          type="button"
+          className="bn-cc"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-label={`Country code +${callingCode(props.country)}, change`}
+          onClick={() => {
+            setQ("")
+            setOpen((o) => !o)
+          }}
+        >
+          <img src={countryFlagUrl(props.country)} alt="" width={16} height={16} className="bn-flag" />
+          +{callingCode(props.country)}
+          <ChevronDown size={14} aria-hidden />
+        </button>
+        <span className="bn-inwrap">
+          <input
+            id={id}
+            name={props.name}
+            type="tel"
+            autoComplete="tel-national"
+            inputMode="tel"
+            placeholder=" "
+            value={formatNational(props.digits, props.country)}
+            onChange={(e) => typed(e.target.value)}
+            aria-invalid={!!props.error}
+          />
+          <label htmlFor={id}>
+            {props.label}
+            {props.required && " *"}
+          </label>
+        </span>
+      </div>
+      {open && (
+        <div className="bn-menu bn-cc-menu">
+          <div className="bn-cc-search">
+            <Search size={16} aria-hidden />
+            <input
+              ref={search}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+              placeholder="Search country or code"
+              aria-label="Search country or code"
+            />
+          </div>
+          <ul role="listbox" aria-label="Country code">
+            {list.map((c) => (
+              <li key={c.iso}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={c.iso === props.country}
+                  className={cx("bn-opt", "bn-cc-opt", c.iso === props.country && "is-selected")}
+                  onClick={() => {
+                    props.onChange(c.iso, props.digits)
+                    setOpen(false)
+                  }}
+                >
+                  <img src={countryFlagUrl(c.iso)} alt="" width={20} height={20} className="bn-flag" />
+                  <span className="bn-cc-name">{c.name}</span>
+                  <span className="bn-cc-code">+{c.code}</span>
+                </button>
+              </li>
+            ))}
+            {!list.length && <li className="bn-muted bn-cc-none">No country found</li>}
+          </ul>
+        </div>
+      )}
+      {props.error && <small className="bn-err">{props.error}</small>}
+    </div>
+  )
+}
+
+// ── "Hours & Map": a link that opens the location popup (as the app's PickupLocationHoursMapModal) ───────────────
+export function HoursMapLink({ place, className }: { place: Place | null | undefined; className?: string }) {
+  const [open, setOpen] = useState(false)
+  if (!place) return null
+  return (
+    <>
+      <button
+        type="button"
+        className={cx("bn-maplink", className)}
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation()
+          setOpen(true)
+        }}
+      >
+        Hours &amp; Map
+      </button>
+      <HoursMapModal place={place} open={open} onClose={() => setOpen(false)} />
+    </>
+  )
+}
+
+export function HoursMapModal({ place, open, onClose }: { place: Place; open: boolean; onClose: () => void }) {
+  const embed = mapEmbedUrl(place)
+  const title = place.hours.length ? "Selected Location & Open Hours" : "Selected Location"
+  return (
+    <Modal open={open} onClose={onClose} label={title} size="map">
+      <div className="bn-modal-head bn-map-head">
+        <h2 className="bn-modal-title bn-modal-title-sm">{title}</h2>
+        <CloseX onClick={onClose} />
+      </div>
+      <div className="bn-map-body">
+        <div className="bn-map-info">
+          <h3>{place.label}</h3>
+          {place.address && <p className="bn-muted">{place.address}</p>}
+          <hr />
+          {place.hours.length ? (
+            <dl className="bn-hours">
+              {place.hours.map((h) => (
+                <div key={h.day}>
+                  <dt>{h.day}</dt>
+                  <dd className={h.closed ? "is-closed" : undefined}>{h.hours}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="bn-muted">Opening hours are not available for this location yet.</p>
+          )}
+          {place.note && <p className="bn-muted">{place.note}</p>}
+        </div>
+        <div className="bn-map">
+          {embed ? (
+            <iframe title={`Map of ${place.label}`} src={embed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+          ) : null}
+          <div className="bn-map-card">
+            {place.address && (
+              <p>
+                <MapPin size={16} aria-hidden /> <span>{place.address}</span>
+              </p>
+            )}
+            {place.phone && (
+              <p>
+                <Phone size={16} aria-hidden /> <a href={`tel:${place.phone.replace(/[^\d+]/g, "")}`}>{place.phone}</a>
+              </p>
+            )}
+            {place.mapsUrl && (
+              <a className="bn-map-open" href={place.mapsUrl} target="_blank" rel="noopener">
+                Locate on the Maps →
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    </Modal>
   )
 }

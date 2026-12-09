@@ -206,3 +206,29 @@ export type DetailsResponse = {
 }
 
 export type EmailExistsResponse = { exists: boolean }
+
+// ── publicTracking (GET banknote/publicTracking, no login) ────────────────────────────────────────────────────────
+export type TrackingStep = {
+  key: string // ORDER_BOOKED, BOOKING_FUNDING, AWAITING_DROP_OFF, TRANSFER_VERIFICATION, PAYOUT_PROCESS, BANK_NOTES_PREPARATION, PICKUP…
+  label: string
+  labelShort?: string
+  description: string | null
+  state: "completed" | "current" | "pending" | "cancelled"
+  startedAt: string | null
+  completedAt: string | null
+  timestamp: string | null
+  action?: { label: string; url: string } | null
+}
+
+export type TrackingResponse = {
+  requestId: string
+  status: RequestStatus
+  flow: "CASH_TO_OTHER" | "CASH_TO_CASH" | "OTHER_TO_CASH"
+  fromCurrency: string
+  toCurrency: string
+  reference?: string | null
+  paymentMethod?: string | null
+  expireDateTime?: string | null
+  userMarkedPaid?: string | null
+  steps: TrackingStep[]
+}

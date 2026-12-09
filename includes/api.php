@@ -44,6 +44,36 @@ function rlbn_api_post( $action, array $body = array() ) {
 	return $data;
 }
 
+/**
+ * GET a public back-end route outside banknote/public (e.g. banknote/publicTracking). Same error mapping as
+ * rlbn_api_post.
+ */
+function rlbn_api_get( $path, array $query = array() ) {
+	$base = rlbn_api_base();
+	if ( '' === $base ) {
+		return new WP_Error( 'unavailable', 'Booking is temporarily unavailable.', array( 'status' => 503 ) );
+	}
+	$res = wp_remote_get(
+		add_query_arg( array_map( 'rawurlencode', $query ), $base . '/' . ltrim( $path, '/' ) ),
+		array(
+			'timeout' => 15,
+			'headers' => array( 'Accept' => 'application/json' ),
+		)
+	);
+	if ( is_wp_error( $res ) ) {
+		return new WP_Error( 'unavailable', 'Booking is temporarily unavailable.', array( 'status' => 503 ) );
+	}
+	$code = (int) wp_remote_retrieve_response_code( $res );
+	$data = json_decode( wp_remote_retrieve_body( $res ), true );
+	if ( $code >= 500 || null === $data ) {
+		return new WP_Error( 'unavailable', 'Booking is temporarily unavailable.', array( 'status' => 503 ) );
+	}
+	if ( $code >= 400 ) {
+		return new WP_Error( 'rejected', rlbn_api_message( $data ), array( 'status' => $code ) );
+	}
+	return $data;
+}
+
 /** Nest error message as one short plain line for the visitor. */
 function rlbn_api_message( $data ) {
 	$msg = is_array( $data ) && isset( $data['message'] ) ? $data['message'] : '';

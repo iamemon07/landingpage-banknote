@@ -23,6 +23,7 @@ function rlbn_routes() {
 		'email-exists' => array( 'POST', 'rlbn_route_email' ),
 		'submit'       => array( 'POST', 'rlbn_route_submit' ),
 		'details'      => array( 'POST', 'rlbn_route_details' ),
+		'tracking'     => array( 'POST', 'rlbn_route_tracking' ),
 	);
 	foreach ( $routes as $path => $r ) {
 		register_rest_route(
@@ -151,7 +152,7 @@ function rlbn_route_submit( WP_REST_Request $r ) {
 	$last  = mb_substr( sanitize_text_field( (string) $r->get_param( 'lastName' ) ), 0, 99 );
 	$email = sanitize_email( (string) $r->get_param( 'email' ) );
 	$phone = preg_replace( '/[^0-9+]/', '', (string) $r->get_param( 'phoneNumber' ) );
-	if ( '' === $first || '' === $last || ! is_email( $email ) || strlen( $email ) > 50 || strlen( $phone ) < 10 || strlen( $phone ) > 16 ) {
+	if ( '' === $first || '' === $last || ! is_email( $email ) || strlen( $email ) > 50 || ! preg_match( '/^\+\d{6,15}$/', $phone ) ) {
 		return rlbn_error( 'details', 'Please check your name, phone number and email.', 422 );
 	}
 	$ids = array();
@@ -207,4 +208,17 @@ function rlbn_route_details( WP_REST_Request $r ) {
 		return $stop;
 	}
 	return rlbn_answer( rlbn_api_post( 'getDetails', array( 'RequestId' => $id ) ) );
+}
+
+/** The order's status timeline (back-end GET banknote/publicTracking, no login), for the Updates tab. */
+function rlbn_route_tracking( WP_REST_Request $r ) {
+	$id = sanitize_text_field( (string) $r->get_param( 'requestId' ) );
+	if ( ! preg_match( '/^[A-Za-z0-9_-]{4,64}$/', $id ) ) {
+		return rlbn_error( 'notfound', 'We could not find this booking.', 404 );
+	}
+	$stop = rlbn_gate( 'tracking', 60, 3000 );
+	if ( $stop ) {
+		return $stop;
+	}
+	return rlbn_answer( rlbn_api_get( 'banknote/publicTracking', array( 'requestId' => $id ) ) );
 }
