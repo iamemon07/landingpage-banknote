@@ -1,0 +1,49 @@
+// The Pay / Receive card at the top of the booking page.
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react"
+import type { CreateResponse } from "../api/types"
+import { money, rateText } from "../lib/booking"
+import { Flag } from "../ui"
+
+export function Summary({ booking, pay, get }: { booking: CreateResponse; pay: number; get: number }) {
+  const from = booking.FromCurrency
+  const to = booking.ToCurrency
+  return (
+    <section className="bn-summary" aria-label="Your exchange">
+      <div className="bn-summary-top">
+        <div>
+          <span className="bn-label">
+            <ArrowUpRight size={16} /> Pay
+          </span>
+          <b>
+            {from} {money(pay)}
+          </b>
+        </div>
+        <div>
+          <span className="bn-label">
+            <ArrowDownLeft size={16} /> Receive
+          </span>
+          <b className="bn-with-flag">
+            <Flag currency={to} />
+            {to} {money(get)}
+          </b>
+        </div>
+      </div>
+      <dl className="bn-lines">
+        <div>
+          <dt>Exchange rate</dt>
+          <dd>{rateText(from, to, booking.Rate)}</dd>
+        </div>
+        <div>
+          <dt>Fee</dt>
+          <dd>0.00</dd>
+        </div>
+        <div className="bn-total">
+          <dt>You will get</dt>
+          <dd>
+            {to} {money(get)}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  )
+}

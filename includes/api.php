@@ -1,0 +1,98 @@
+<?php
+/**
+ * Server-to-server calls to the RemitLand back-end (NestJS): {api base}/banknote/public/<action>.
+ *
+ * The back-end answers with the plain object (no { success, data } wrapper) and, on failure, Nest's default
+ * error body { statusCode, message, error } where message may be a string or a list of validation messages.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * POST one guest banknote action. Returns the decoded body, or WP_Error with code 'unavailable' (network / 5xx)
+ * or 'rejected' (4xx, with the API's message for the visitor) and the HTTP status in its data.
+ */
+function rlbn_api_post( $action, array $body = array() ) {
+	$base = rlbn_api_base();
+	if ( '' === $base ) {
+		return new WP_Error( 'unavailable', 'Booking is temporarily unavailable.', array( 'status' => 503 ) );
+	}
+	$res = wp_remote_post(
+		$base . '/banknote/public/' . $action,
+		array(
+			'timeout' => 15,
+			'headers' => array(
+				'Content-Type' => 'application/json',
+				'Accept'       => 'application/json',
+			),
+			// an empty object, not [], for actions that take no body
+			'body'    => empty( $body ) ? '{}' : wp_json_encode( $body ),
+		)
+	);
+	if ( is_wp_error( $res ) ) {
+		return new WP_Error( 'unavailable', 'Booking is temporarily unavailable.', array( 'status' => 503 ) );
+	}
+	$code = (int) wp_remote_retrieve_response_code( $res );
+	$data = json_decode( wp_remote_retrieve_body( $res ), true );
+
+	if ( $code >= 500 || null === $data ) {
+		return new WP_Error( 'unavailable', 'Booking is temporarily unavailable.', array( 'status' => 503 ) );
+	}
+	if ( $code >= 400 ) {
+		return new WP_Error( 'rejected', rlbn_api_message( $data ), array( 'status' => $code ) );
+	}
+	return $data;
+}
+
+/** Nest error message as one short plain line for the visitor. */
+function rlbn_api_message( $data ) {
+	$msg = is_array( $data ) && isset( $data['message'] ) ? $data['message'] : '';
+	if ( is_array( $msg ) ) {
+		$msg = implode( ' ', array_filter( array_map( 'strval', $msg ) ) );
+	}
+	$msg = trim( wp_strip_all_tags( (string) $msg ) );
+	return '' === $msg ? 'The booking could not be completed.' : mb_substr( $msg, 0, 240 );
+}
+
+/** Guest exchange pairs, cached for a minute (the page and the CAD limit check both read them). */
+function rlbn_pairs( $fresh = false ) {
+	$cached = $fresh ? false : get_transient( 'rlbn_pairs' );
+	if ( is_array( $cached ) ) {
+		return $cached;
+	}
+	$pairs = rlbn_api_post( 'getExchangePairs' );
+	if ( is_wp_error( $pairs ) ) {
+		return $pairs;
+	}
+	if ( ! is_array( $pairs ) ) {
+		return new WP_Error( 'unavailable', 'Unexpected answer from the API.', array( 'status' => 503 ) );
+	}
+	set_transient( 'rlbn_pairs', $pairs, MINUTE_IN_SECONDS );
+	return $pairs;
+}
+
+/**
+ * CAD value of a booking before it is created, with the same rule as the back-end's guest quote:
+ * Conversion "CAD/USD" → CAD is the reference; from CAD uses the Sell leg (CAD = foreign / rate),
+ * to CAD uses the Buy leg (CAD = foreign × rate). Returns null when the pair or rate is unknown.
+ */
+function rlbn_reference_amount( $from, $to, $foreign ) {
+	$pairs = rlbn_pairs();
+	if ( is_wp_error( $pairs ) ) {
+		return null;
+	}
+	foreach ( $pairs as $p ) {
+		$parts = explode( '/', strtoupper( (string) ( $p['Conversion'] ?? '' ) ) );
+		if ( 2 !== count( $parts ) || ! in_array( $from, $parts, true ) || ! in_array( $to, $parts, true ) ) {
+			continue;
+		}
+		$from_ref = $from === $parts[0];
+		$leg      = $from_ref ? ( $p['Sell'] ?? null ) : ( $p['Buy'] ?? null );
+		$rate     = is_array( $leg ) ? (float) ( $leg['ExchangeRateCalculated'] ?? 0 ) : 0;
+		if ( $rate <= 0 ) {
+			return null;
+		}
+		return $from_ref ? $foreign / $rate : $foreign * $rate;
+	}
+	return null;
+}
