@@ -34,7 +34,12 @@ export const DEFAULT_PHONE_COUNTRY: CountryCode = "CA"
 export const isPhoneCountry = (v: string | undefined | null): v is CountryCode =>
   !!v && PHONE_COUNTRIES.some((c) => c.iso === v)
 
-export const countryFlagUrl = (iso: string) => asset(`flags/cc/${iso.toLowerCase()}.svg`)
+/** Ascension (+247) and Tristan da Cunha (+290) are part of Saint Helena and have no flag file of their own. */
+const FLAG_ALIASES: Record<string, string> = { ac: "sh", ta: "sh" }
+export const countryFlagUrl = (iso: string) => {
+  const code = iso.toLowerCase()
+  return asset(`flags/cc/${FLAG_ALIASES[code] ?? code}.svg`)
+}
 
 export const callingCode = (iso: CountryCode) => getCountryCallingCode(iso) as string
 

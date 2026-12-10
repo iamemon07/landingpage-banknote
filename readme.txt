@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.4.9
+Stable tag: 0.4.11
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,13 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 0.4.11 =
+* Flags: a hairline ring around every flag, as in the app, so white or light flags stand apart from their cell.
+* Phone field: Ascension (+247) and Tristan da Cunha (+290) show the Saint Helena flag instead of a broken image.
+
+= 0.4.10 =
+* Order page: "awaiting payment" now means PendingClient only, exactly as in the app.
 
 = 0.4.9 =
 * Order page: the Confirmation File download is removed, matching the app (bank notes offer only Instructions and the Payment Receipt).

@@ -144,7 +144,7 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
   const showInstructions = awaiting && !showTimeline
 
   // The app's rules (FxBookingProcess, Bank Notes):
-  const pendingClient = c.TransferStatus === "PendingClient" || c.TransferStatus === "Booked"
+  const pendingClient = !c.TransferStatus || c.TransferStatus === "PendingClient"
   const markedPaid = c.UserMarkedPaid
   const receipts = d.Receipts ?? []
   const finished = closed || status === "completed"

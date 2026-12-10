@@ -143,7 +143,8 @@ body.bn-locked { overflow: hidden; }
 .bn-lines div { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: #4b4b4b; }
 .bn-lines dt, .bn-lines dd { margin: 0; }
 .bn-lines .bn-total dd { font-size: 19px; font-weight: 600; color: var(--bn-ink); }
-.bn-flag { border-radius: 50%; object-fit: cover; flex: none; }
+/* Hairline ring, as the app's CountryFlag (ring-1 #DEE0E0): keeps white/light flags apart from their cell. */
+.bn-flag { border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 1px #dee0e0; }
 
 /* fields: the app's Input — 48px pill, label on the top border once filled, placeholder with a red star when empty */
 .bn { --bn-label-bg: var(--bn-bg); }
