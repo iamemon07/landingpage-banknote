@@ -51,10 +51,12 @@ export function nationalDigits(v: string, iso: CountryCode): string {
 /** "(416) 555-1234" for Canada, the local format elsewhere, as typed. */
 export const formatNational = (digits: string, iso: CountryCode) => (digits ? new AsYouType(iso).input(digits) : "")
 
-/** Length check only (like the app): area codes change, so a possible number is accepted. */
+/** The app's check (DynamicPhoneNumber): libphonenumber's isValid for the picked country. */
 export function phoneOk(digits: string, iso: CountryCode): boolean {
   if (!digits) return false
-  return !!parsePhoneNumberFromString(digits, iso)?.isPossible()
+  const t = new AsYouType(iso)
+  t.input(digits)
+  return t.isValid()
 }
 
 export function phoneE164(digits: string, iso: CountryCode): string {

@@ -4,7 +4,7 @@ import type { CreateResponse } from "../api/types"
 import { money, rateText } from "../lib/booking"
 import { Flag } from "../ui"
 
-export function Summary({ booking, pay, get }: { booking: CreateResponse; pay: number; get: number }) {
+export function Summary({ booking, rate, pay, get }: { booking: CreateResponse; rate?: string; pay: number; get: number }) {
   const from = booking.FromCurrency
   const to = booking.ToCurrency
   return (
@@ -31,7 +31,7 @@ export function Summary({ booking, pay, get }: { booking: CreateResponse; pay: n
       <dl className="bn-lines">
         <div>
           <dt>Exchange rate</dt>
-          <dd>{rateText(from, to, booking.Rate)}</dd>
+          <dd>{rateText(from, to, rate, booking.Rate)}</dd>
         </div>
         <div>
           <dt>Fee</dt>

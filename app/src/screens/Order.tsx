@@ -10,7 +10,7 @@ import { phoneFromApi } from "../lib/phone"
 import { placeFromDetails, type Place } from "../lib/places"
 import { orderUrl } from "../lib/handover"
 import { SafeHtml } from "../lib/text"
-import { Alert, Btn, copyText, CopyButton, HoursMapLink, Loading, Notice } from "../ui"
+import { Alert, Btn, copyText, CopyButton, HoursMapLink, Notice, OrderSkeleton } from "../ui"
 
 /**
  * Guest "Cancel Payment", "I Have Paid", "Confirmation File" and "Instructions" need guest API routes that don't
@@ -80,6 +80,7 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
       setTimeout(() => setCopied(""), 2000)
     })
 
+  if (!d && !err) return <OrderSkeleton label="Loading your booking…" />
   if (!d) {
     return (
       <div className="bn-order">
@@ -93,9 +94,7 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
               <Btn onClick={onNew}>Start a new booking</Btn>
             </div>
           </>
-        ) : (
-          <Loading text="Loading your booking…" />
-        )}
+        ) : null}
       </div>
     )
   }

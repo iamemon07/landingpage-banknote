@@ -6,11 +6,12 @@ import { api, ApiError } from "../api/client"
 import type { CreateResponse, ExchangePair } from "../api/types"
 import { RLBN } from "../config"
 import { cadAmountFor, findQuote, foreignAmountFor, money } from "../lib/booking"
-import { Alert, Btn, Loading, Modal, Page, TextInput } from "../ui"
+import { Alert, BookingSkeleton, Btn, Loading, Modal, Page, TextInput } from "../ui"
 
 type Props = {
   initial: { from: string; to: string; amount: number; lock: boolean }
-  onBooked: (c: CreateResponse) => void
+  /** rate: the pair leg's ExchangeRateCalculated as sent, for the exchange-rate line */
+  onBooked: (c: CreateResponse, rate: string) => void
 }
 
 export function Lock({ initial, onBooked }: Props) {
@@ -46,7 +47,7 @@ export function Lock({ initial, onBooked }: Props) {
     setBusy(true)
     setErr("")
     try {
-      onBooked(await api.book(from, to, foreign))
+      onBooked(await api.book(from, to, foreign), quote.rateSent)
     } catch (e) {
       setAuto("off")
       setErr((e as ApiError).message)
@@ -71,8 +72,8 @@ export function Lock({ initial, onBooked }: Props) {
 
   if (auto !== "off" && !err) {
     return (
-      <Page>
-        <Loading text="Locking your rate…" />
+      <Page login wide>
+        <BookingSkeleton label="Locking your rate…" />
       </Page>
     )
   }

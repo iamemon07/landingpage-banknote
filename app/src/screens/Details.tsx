@@ -6,7 +6,7 @@ import { Mail, MapPin, Package, User } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { api } from "../api/client"
 import type { CreateResponse, Instruction, InstructionField } from "../api/types"
-import { asset, RLBN } from "../config"
+import { RLBN } from "../config"
 import {
   chosenAmounts,
   EMAIL_RE,
@@ -26,11 +26,12 @@ import {
 import { phoneOk } from "../lib/phone"
 import { placeFromOption } from "../lib/places"
 import { RichText } from "../lib/text"
-import { Alert, Btn, Checkbox, Dropdown, FieldError, HoursMapLink, MethodIcon, Notice, PhoneInput, TextInput, TimerPill, type DropOption } from "../ui"
+import { Alert, Btn, Hero, Checkbox, Dropdown, FieldError, HoursMapLink, MethodIcon, Notice, PhoneInput, TextInput, TimerPill, type DropOption } from "../ui"
 import { Summary } from "./Summary"
 
 type Props = {
   booking: CreateResponse
+  rate?: string
   customer: Customer
   choices: Choices
   agreed: boolean
@@ -52,7 +53,7 @@ export function detailsErrors(booking: CreateResponse, c: Customer, ch: Choices)
     receiving: foreign?.IsActive ? "" : buying ? "Choose a receiving method" : "Choose how you'd like to pay",
     firstName: c.firstName.trim() ? "" : "Enter your first name",
     lastName: c.lastName.trim() ? "" : "Enter your last name",
-    phoneNumber: phoneOk(c.phoneNumber, customerCountry(c)) ? "" : c.phoneNumber ? "Check the phone number" : "Enter your phone number",
+    phoneNumber: phoneOk(c.phoneNumber, customerCountry(c)) ? "" : c.phoneNumber ? "Phone Number is not valid!" : "Phone Number is required!",
     email: EMAIL_RE.test(c.email.trim()) && c.email.trim().length <= 50 ? "" : "Enter a valid email",
     ...validateFields(foreignFields, ch.fieldValues),
     paying: local?.IsActive ? "" : buying ? "Choose how you'd like to pay" : "Choose how you'd like to receive your money",
@@ -136,7 +137,7 @@ export function Details(p: Props) {
 
       <div className="bn-cols">
         <div className="bn-form" onBlur={(e) => markSeen((e.target as HTMLInputElement).name)}>
-          <Summary booking={booking} pay={pay} get={get} />
+          <Summary booking={booking} rate={p.rate} pay={pay} get={get} />
 
           <h2 className="bn-h2">Details</h2>
           {soleForeign != null ? (
@@ -261,9 +262,7 @@ export function Details(p: Props) {
           </div>
         </div>
 
-        <figure className="bn-hero" aria-hidden>
-          <img src={asset("media/counter.webp")} alt="" />
-        </figure>
+        <Hero />
       </div>
     </div>
   )

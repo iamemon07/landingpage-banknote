@@ -20,6 +20,8 @@ export type PairQuote = {
   fromRef: boolean // customer gives CAD
   /** fromRef: foreign per 1 CAD (Sell leg). Otherwise: CAD per 1 foreign (Buy leg). */
   rate: number
+  /** The leg's ExchangeRateCalculated exactly as the API sent it (shown as the exchange rate, as in the app). */
+  rateSent: string
 }
 
 /** Same lookup as the back-end's quoteGuest: Conversion "CAD/USD", Sell when giving CAD, Buy when giving foreign. */
@@ -31,7 +33,7 @@ export function findQuote(pairs: ExchangePair[], from: string, to: string): Pair
     const leg = fromRef ? p.Sell : p.Buy
     const rate = Number(leg?.ExchangeRateCalculated)
     if (!leg?.IsActive || !Number.isFinite(rate) || rate <= 0) return null
-    return { ref, foreign, fromRef, rate }
+    return { ref, foreign, fromRef, rate, rateSent: String(leg.ExchangeRateCalculated ?? "").trim() || String(leg.ExchangeRate ?? "").trim() }
   }
   return null
 }
@@ -46,9 +48,14 @@ export function cadAmountFor(q: PairQuote, foreignAmount: number): number {
   return round2(q.fromRef ? foreignAmount / q.rate : foreignAmount * q.rate)
 }
 
-/** "CAD 1 = USD 0.698" (giving CAD) or "USD 1 = CAD 1.3802" (giving foreign). */
-export function rateText(from: string, to: string, rate: number): string {
-  return from === "CAD" ? `CAD 1 = ${to} ${rate}` : `${from} 1 = CAD ${rate}`
+/**
+ * The app's formatExchangeRateEquationAsSent: "CAD 1 = USD 0.698" / "USD 1 = CAD 1.3802", the rate exactly as the API
+ * sent it (no rounding or padding). `rate` is the pair leg's ExchangeRateCalculated; the booking's Rate is the fallback.
+ */
+export function rateText(from: string, to: string, rate: string | number | null | undefined, fallback?: number): string {
+  const sent = typeof rate === "string" ? rate.trim() : rate != null && Number.isFinite(rate) ? String(rate) : ""
+  const value = sent && Number(sent.replace(/,/g, "")) > 0 ? sent : fallback && fallback > 0 ? String(fallback) : ""
+  return from && to && value ? `${from} 1 = ${to} ${value}` : ""
 }
 
 // ── Instructions ──────────────────────────────────────────────────────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 // "Review & Submit", then "Submit Booking?" → API submit → the order page.
 import { MoneyWavy as PiMoneyWavy } from "@phosphor-icons/react"
 import { ChevronLeft, Mail } from "lucide-react"
-import { useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { api, ApiError } from "../api/client"
 import type { CreateResponse, Instruction } from "../api/types"
 import {
@@ -32,6 +32,7 @@ import { Alert, Btn, HoursMapLink, MethodIcon, Modal, Notice, TextInput, TimerPi
 
 type Props = {
   booking: CreateResponse
+  rate?: string // the pair leg's ExchangeRateCalculated as sent
   customer: Customer
   choices: Choices
   startedAt: number
@@ -43,12 +44,16 @@ type Props = {
   onCancel: () => void
   onExpired: () => void
   onSubmitted: (requestId: string) => void
+  /** true while the booking is being submitted (leaving isn't questioned then, as in the app) */
+  onBusy?: (busy: boolean) => void
 }
 
 export function Review(p: Props) {
   const { booking: b, customer: c, choices: ch } = p
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
+  const onBusy = p.onBusy
+  useEffect(() => onBusy?.(busy), [busy, onBusy])
   const [err, setErr] = useState("")
   const [seen, setSeen] = useState<Set<string>>(() => new Set())
   const honeypot = useRef<HTMLInputElement>(null)
@@ -123,7 +128,7 @@ export function Review(p: Props) {
             </span>
           </div>
           <Row label="Exchange rate" compact bordered={false}>
-            {rateText(b.FromCurrency, b.ToCurrency, b.Rate)}
+            {rateText(b.FromCurrency, b.ToCurrency, p.rate, b.Rate)}
           </Row>
           <Row label="Fee" compact>
             0

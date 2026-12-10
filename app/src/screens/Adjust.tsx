@@ -17,9 +17,12 @@ type Props = {
 
 export function Adjust({ open, booking, options, value, onApply, onClose }: Props) {
   const [pick, setPick] = useState(value ?? options[0]?.key ?? "")
+  // reset to the saved choice when it opens (keyed on the option keys: the array is rebuilt on every render)
+  const keys = options.map((o) => o.key).join("|")
   useEffect(() => {
     if (open) setPick(value ?? options[0]?.key ?? "")
-  }, [open, value, options])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, value, keys])
 
   return (
     <Modal open={open} onClose={onClose} label="Currency Amount Adjustment Required" size="lg">

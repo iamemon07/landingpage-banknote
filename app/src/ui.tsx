@@ -8,12 +8,12 @@ import {
   Lightbulb,
   MapPin,
   Phone,
-  Search,
   TriangleAlert,
   X,
 } from "lucide-react"
 import {
   Bank as PiBank,
+  CaretDown as PiCaretDown,
   MoneyWavy as PiMoneyWavy,
   Package as PiPackage,
   Receipt as PiReceipt,
@@ -27,7 +27,8 @@ import type { Instruction } from "./api/types"
 import { asset, RLBN } from "./config"
 import { iconKey } from "./lib/booking"
 import { flagUrl } from "./lib/text"
-import { callingCode, countryFlagUrl, formatNational, nationalDigits, PHONE_COUNTRIES } from "./lib/phone"
+import Select, { components as selectParts, type DropdownIndicatorProps, type StylesConfig } from "react-select"
+import { callingCode, countryFlagUrl, nationalDigits, PHONE_COUNTRIES } from "./lib/phone"
 import { mapEmbedUrl, type Place } from "./lib/places"
 
 const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(" ")
@@ -58,7 +59,7 @@ export function Page({ children, login, wide }: { children: ReactNode; login?: b
 type BtnProps = {
   children: ReactNode
   onClick?: () => void
-  variant?: "dark" | "yellow" | "outline" | "danger" | "soft"
+  variant?: "dark" | "yellow" | "outline" | "danger" | "red" | "soft"
   size?: "md" | "sm"
   disabled?: boolean
   busy?: boolean
@@ -80,7 +81,7 @@ export function Btn({ children, onClick, variant = "dark", size = "md", disabled
 }
 
 // ── Modal ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-export function Modal(props: { open: boolean; onClose?: () => void; children: ReactNode; size?: "sm" | "md" | "lg" | "map"; label: string }) {
+export function Modal(props: { open: boolean; onClose?: () => void; children: ReactNode; size?: "sm" | "md" | "lg" | "map" | "leave"; label: string }) {
   const { open, onClose } = props
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -111,13 +112,28 @@ export function Modal(props: { open: boolean; onClose?: () => void; children: Re
         {props.children}
       </div>
     </div>,
-    document.querySelector(".bn") ?? document.body,
+    modalLayer(),
   )
 }
 
-export function CloseX({ onClick }: { onClick: () => void }) {
+/**
+ * One container for every popup, kept for the page's lifetime. Not the screen's own .bn: when the screen changes
+ * (the skeleton → Details), a popup opened in that same render was put in the outgoing screen and vanished with it,
+ * only to reappear on the next re-render. It carries .bn so the scoped styles still apply.
+ */
+let layer: HTMLDivElement | null = null
+function modalLayer(): HTMLElement {
+  if (!layer || !layer.isConnected) {
+    layer = document.createElement("div")
+    layer.className = "bn bn-layer"
+    document.body.appendChild(layer)
+  }
+  return layer
+}
+
+export function CloseX({ onClick, className }: { onClick: () => void; className?: string }) {
   return (
-    <button type="button" className="bn-x" onClick={onClick} aria-label="Close">
+    <button type="button" className={cx("bn-x", className)} onClick={onClick} aria-label="Close">
       <X size={18} />
     </button>
   )
@@ -360,6 +376,138 @@ export function Loading({ text }: { text: string }) {
 }
 
 /**
+ * The photo beside the booking form. A shimmering block stands in until it has loaded, and throughout the
+ * skeleton (`skeleton`), where it still loads in the background so Details shows it at once.
+ */
+export function Hero({ skeleton }: { skeleton?: boolean }) {
+  const [ready, setReady] = useState(false)
+  return (
+    <figure className={cx("bn-hero", (skeleton || !ready) && "is-loading")} aria-hidden>
+      <span className="bn-skel bn-hero-skel" />
+      <img
+        src={asset("media/counter.webp")}
+        alt=""
+        ref={(img) => {
+          if (img?.complete && img.naturalWidth) setReady(true) // already cached
+        }}
+        onLoad={() => setReady(true)}
+      />
+    </figure>
+  )
+}
+
+/** A grey shimmering placeholder block. */
+export function Skel({ w, h = 14, r, className }: { w?: number | string; h?: number | string; r?: number | string; className?: string }) {
+  return <span className={cx("bn-skel", className)} style={{ width: w, height: h, borderRadius: r }} aria-hidden />
+}
+
+/**
+ * The Details screen's outline while the rate is being locked, so the page doesn't jump from a spinner to the form.
+ * `label` is announced to screen readers only.
+ */
+export function BookingSkeleton({ label }: { label: string }) {
+  return (
+    <div className="bn-book" aria-busy="true">
+      <span className="bn-sr" role="status">
+        {label}
+      </span>
+      <div className="bn-head">
+        <div>
+          <h1>Book foreign bank notes</h1>
+          <Skel w={300} h={16} className="bn-skel-mt" />
+        </div>
+        <Skel w={190} h={46} r={999} />
+      </div>
+
+      <div className="bn-cols">
+        <div className="bn-form" aria-hidden>
+          <div className="bn-summary">
+            <div className="bn-summary-top">
+              {[0, 1].map((i) => (
+                <div key={i}>
+                  <Skel w={70} h={12} />
+                  <Skel w={120} h={20} className="bn-skel-mt" />
+                </div>
+              ))}
+            </div>
+            <div className="bn-skel-lines">
+              {[0, 1, 2].map((i) => (
+                <div key={i}>
+                  <Skel w="34%" h={12} />
+                  <Skel w="22%" h={i === 2 ? 18 : 12} />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <Skel w={90} h={18} className="bn-skel-mt-lg" />
+          <Skel w="100%" h={48} r={999} />
+          <div className="bn-grid-2">
+            {[0, 1, 2, 3].map((i) => (
+              <Skel key={i} w="100%" h={48} r={999} />
+            ))}
+          </div>
+          <Skel w={240} h={16} className="bn-skel-mt" />
+          <div className="bn-actions bn-actions-split">
+            <Skel h={52} r={999} className="bn-skel-btn" />
+            <Skel h={52} r={999} className="bn-skel-btn" />
+          </div>
+        </div>
+
+        <Hero skeleton />
+      </div>
+    </div>
+  )
+}
+
+/** The order page's outline (?ref=) while its details load. `label` is announced to screen readers only. */
+export function OrderSkeleton({ label }: { label: string }) {
+  return (
+    <div className="bn-order" aria-busy="true">
+      <span className="bn-sr" role="status">
+        {label}
+      </span>
+      <div className="bn-order-top" aria-hidden>
+        <Skel w={40} h={40} r="50%" />
+        <h1>Book foreign bank notes</h1>
+        <Skel w={170} h={40} r={999} />
+      </div>
+
+      <div className="bn-thanks" aria-hidden>
+        <Skel w={72} h={72} r="50%" />
+        <Skel w={280} h={28} />
+      </div>
+
+      <div className="bn-tabs" aria-hidden>
+        <span className="bn-skel-tab is-active">Updates</span>
+        <span className="bn-skel-tab">Details</span>
+        <Skel w={160} h={40} r={999} className="bn-tabs-aside" />
+      </div>
+
+      <div className="bn-stack" aria-hidden>
+        <Skel w="100%" h={68} r={4} />
+        <div className="bn-section-head">
+          <Skel w={190} h={16} />
+          <Skel w={120} h={40} r={999} />
+        </div>
+        <div className="bn-paygrid">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="bn-payfield">
+              <Skel w={80} h={10} />
+              <Skel w={i === 0 ? 130 : "70%"} h={i === 0 ? 20 : 14} className="bn-skel-mt-sm" />
+            </div>
+          ))}
+        </div>
+        <div className="bn-order-actions">
+          <Skel w={150} h={52} r={999} />
+          <Skel w={150} h={52} r={999} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
  * A notice box (the API's Notices, and the page's own notes). Icon "Lightbulb"/"Info"/"Warning" or Image
  * "InteracLogo" as the API sends them.
  */
@@ -428,6 +576,86 @@ export async function copyText(text: string): Promise<boolean> {
 }
 
 // ── Phone number with a country picker (like the app's DynamicPhoneNumber) ──────────────────────────────────────
+/**
+ * Phone number with a country-code pill: a port of the app's DynamicPhoneNumber (components/dynamics), as Bank notes
+ * uses it — react-select pill (flag + "+1", type in it to search by name, ISO or code), Canada first, the number
+ * typed as digits, checked with libphonenumber's isValid ("Phone Number is not valid!"). The form keeps the ISO and
+ * the national digits; the API gets E.164.
+ */
+type PhoneOption = { value: string; iso: CountryCode; code: string }
+
+const PHONE_OPTIONS: PhoneOption[] = PHONE_COUNTRIES.map((c) => ({ value: `+${c.code}-${c.iso}-${c.name}`, iso: c.iso, code: c.code }))
+
+/** The app's countryCodeFilterOption. */
+function phoneFilter(option: { data: PhoneOption }, input: string) {
+  if (!input) return true
+  const search = input.toLowerCase().replace(/\s+/g, "")
+  const value = option.data.value.toLowerCase()
+  const code = value.split("-")[0] // "+1"
+  return value.includes(search) || option.data.iso.toLowerCase().includes(search) || code.includes(search) || code.replace("+", "").includes(search.replace(/^\+/, ""))
+}
+
+const phoneCodeLabel = (o: PhoneOption) => (
+  <span className="bn-cc-label">
+    <img src={countryFlagUrl(o.iso)} alt="" width={16} height={16} className="bn-flag" />
+    {" +"}
+    {o.code}
+  </span>
+)
+
+/** The app's Styles("sm", …, emphasizeValue) for this select, so the pill and its menu look the same. */
+const phoneSelectStyles: StylesConfig<PhoneOption, false> = {
+  container: (b) => ({ ...b, height: 32, display: "flex", alignItems: "center", width: "max-content", minWidth: 80 }),
+  control: (b, s) => ({
+    ...b,
+    border: "none",
+    background: "transparent",
+    borderRadius: "6.25rem",
+    padding: 0,
+    boxShadow: "none",
+    minHeight: 0,
+    minWidth: "6rem",
+    opacity: s.isDisabled ? 0.8 : 1,
+    cursor: s.isDisabled ? "not-allowed" : "pointer",
+  }),
+  valueContainer: (b) => ({ ...b, cursor: "pointer", padding: "0 0 0 10px", fontSize: 12 }),
+  singleValue: (b) => ({ ...b, cursor: "pointer", fontSize: 12, margin: 0, color: "#333333", fontWeight: 500 }),
+  input: (b) => ({ ...b, fontSize: 12, margin: 0, padding: 0 }),
+  indicatorSeparator: () => ({ display: "none" }),
+  dropdownIndicator: (b, s) => ({ ...b, padding: 4, color: "#737373", cursor: s.isDisabled ? "not-allowed" : "pointer" }),
+  menuPortal: (b) => ({ ...b, zIndex: 9999 }),
+  menu: (b) => ({
+    ...b,
+    marginTop: 16,
+    minWidth: "min-content",
+    borderRadius: 24,
+    overflow: "hidden",
+    fontFamily: '"Poppins", system-ui, -apple-system, "Segoe UI", sans-serif',
+  }),
+  menuList: (b) => ({ ...b, paddingTop: 0, paddingBottom: 0 }),
+  option: (b, s) => {
+    const hover = s.isSelected ? "#EDEDEE" : "#F5F5F5"
+    return {
+      ...b,
+      padding: 12,
+      fontSize: 12,
+      whiteSpace: "nowrap",
+      color: "#141400",
+      cursor: "pointer",
+      backgroundColor: s.isSelected ? "#EDEDEE" : s.isFocused ? "#F5F5F5" : "transparent",
+      ":hover": { backgroundColor: hover },
+      ":active": { backgroundColor: hover },
+    }
+  },
+  noOptionsMessage: (b) => ({ ...b, fontSize: 12, color: "#737373", padding: "16px 8px" }),
+}
+
+const PhoneCaret = (p: DropdownIndicatorProps<PhoneOption, false>) => (
+  <selectParts.DropdownIndicator {...p}>
+    <PiCaretDown size={16} className={cx("bn-cc-caret", p.selectProps.menuIsOpen && "is-open")} />
+  </selectParts.DropdownIndicator>
+)
+
 export function PhoneInput(props: {
   label: string
   required?: boolean
@@ -438,23 +666,8 @@ export function PhoneInput(props: {
   onChange: (country: CountryCode, digits: string) => void
 }) {
   const id = useId()
-  const [open, setOpen] = useState(false)
-  const [q, setQ] = useState("")
-  const ref = useRef<HTMLDivElement>(null)
-  const search = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    if (!open) return
-    search.current?.focus()
-    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
-    document.addEventListener("mousedown", close)
-    return () => document.removeEventListener("mousedown", close)
-  }, [open])
-
-  const term = q.trim().toLowerCase().replace(/^\+/, "")
-  const list = term
-    ? PHONE_COUNTRIES.filter((c) => c.name.toLowerCase().includes(term) || c.iso.toLowerCase() === term || c.code.startsWith(term))
-    : PHONE_COUNTRIES
   const filled = props.digits !== ""
+  const selected = PHONE_OPTIONS.find((o) => o.iso === props.country) ?? null
 
   function typed(v: string) {
     // A pasted "+44 7911 123456" switches the country.
@@ -468,23 +681,32 @@ export function PhoneInput(props: {
   }
 
   return (
-    <div className="bn-field bn-drop" ref={ref}>
-      <div className={cx("bn-input", "has-pre", filled && "is-filled", props.error && "is-error", open && "is-open")}>
-        <button
-          type="button"
-          className="bn-cc"
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-label={`Country code +${callingCode(props.country)}, change`}
-          onClick={() => {
-            setQ("")
-            setOpen((o) => !o)
-          }}
-        >
-          <img src={countryFlagUrl(props.country)} alt="" width={16} height={16} className="bn-flag" />
-          +{callingCode(props.country)}
-          <ChevronDown size={14} aria-hidden />
-        </button>
+    <div className="bn-field">
+      <div className={cx("bn-input", "has-pre", filled && "is-filled", props.error && "is-error")}>
+        <div className="bn-cc">
+          <Select<PhoneOption, false>
+            aria-label="Country code"
+            value={selected}
+            options={PHONE_OPTIONS}
+            isSearchable
+            filterOption={phoneFilter}
+            formatOptionLabel={phoneCodeLabel}
+            getOptionLabel={(o) => o.value}
+            getOptionValue={(o) => o.value}
+            noOptionsMessage={() => "No Options"}
+            classNamePrefix="bn-rs"
+            menuPortalTarget={document.body}
+            menuPosition="fixed"
+            menuPlacement="bottom"
+            // close on page scroll so the fixed menu never drifts (as the app)
+            closeMenuOnScroll={(e) => !(e.target instanceof Element && e.target.closest(".bn-rs__menu"))}
+            menuShouldScrollIntoView={false}
+            maxMenuHeight={220}
+            components={{ DropdownIndicator: PhoneCaret }}
+            styles={phoneSelectStyles}
+            onChange={(o) => o && props.onChange(o.iso, props.digits)}
+          />
+        </div>
         <span className="bn-inwrap">
           <FieldLabel id={id} label={props.label} required={props.required} filled={filled} />
           <input
@@ -494,48 +716,12 @@ export function PhoneInput(props: {
             autoComplete="tel-national"
             inputMode="tel"
             placeholder=""
-            value={formatNational(props.digits, props.country)}
+            value={props.digits}
             onChange={(e) => typed(e.target.value)}
             aria-invalid={!!props.error}
           />
         </span>
       </div>
-      {open && (
-        <div className="bn-menu bn-cc-menu">
-          <div className="bn-cc-search">
-            <Search size={16} aria-hidden />
-            <input
-              ref={search}
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-              placeholder="Search country or code"
-              aria-label="Search country or code"
-            />
-          </div>
-          <ul role="listbox" aria-label="Country code">
-            {list.map((c) => (
-              <li key={c.iso}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={c.iso === props.country}
-                  className={cx("bn-opt", "bn-cc-opt", c.iso === props.country && "is-selected")}
-                  onClick={() => {
-                    props.onChange(c.iso, props.digits)
-                    setOpen(false)
-                  }}
-                >
-                  <img src={countryFlagUrl(c.iso)} alt="" width={20} height={20} className="bn-flag" />
-                  <span className="bn-cc-name">{c.name}</span>
-                  <span className="bn-cc-code">+{c.code}</span>
-                </button>
-              </li>
-            ))}
-            {!list.length && <li className="bn-muted bn-cc-none">No country found</li>}
-          </ul>
-        </div>
-      )}
       <FieldError>{props.error}</FieldError>
     </div>
   )

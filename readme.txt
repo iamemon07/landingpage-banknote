@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.4.4
+Stable tag: 0.4.7
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,22 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 0.4.7 =
+* Order page (?ref=): a skeleton of the page while the booking loads, instead of a spinner.
+* Buttons (Back, Cancel, Create Booking, Submit Booking, …) are semibold.
+* Review: the link reads "Cancel Process".
+
+= 0.4.6 =
+* Whole-note popup shows the moment the booking page appears (it was mounted in the outgoing loading screen and only showed after the first keystroke). Popups now live in one lasting container.
+* The photo beside the form is a skeleton while the rate is locked, and until it has loaded.
+
+= 0.4.5 =
+* Loading: a skeleton of the booking page while the rate is locked, instead of a spinner.
+* Phone number: the app's DynamicPhoneNumber (react-select country pill, search in the pill, isValid check and messages).
+* Whole-note amounts: the adjustment popup opens once right after the rate is locked (round up preselected), and from Review's "Adjust the amount again".
+* Exchange rate: the pair's ExchangeRateCalculated as the API sends it, "FROM 1 = TO rate", as in the app.
+* Leaving mid-booking (logo, Log in, links, browser Back) asks "Cancel Booking?" first, with the app's dialog and copy.
 
 = 0.4.4 =
 * Review & Submit: tighter spacing between the Receiver details rows.

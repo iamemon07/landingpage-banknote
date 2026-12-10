@@ -42,8 +42,9 @@ body.bn-locked { overflow: hidden; }
 .bn-main-wide { max-width: 1240px; padding-inline: clamp(16px, 4vw, 48px); }
 
 /* ── buttons ── */
-.bn-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 28px; border-radius: 999px; border: 1px solid transparent; font-weight: 500; font-size: 16px; cursor: pointer; text-decoration: none; white-space: nowrap; transition: background .15s, opacity .15s, border-color .15s; }
-.bn-btn-sm { min-height: 40px; padding: 0 18px; font-size: 14px; }
+.bn-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 28px; border-radius: 999px; border: 1px solid transparent; font-weight: 600; font-size: 16px; cursor: pointer; text-decoration: none; white-space: nowrap; transition: background .15s, opacity .15s, border-color .15s; }
+.bn .bn-btn { font-weight: 600; } /* semibold: outranks ".bn button { font: inherit }", which reset it to regular */
+.bn-btn-sm {min-height: 40px; padding: 0 18px; font-size: 14px; }
 .bn-btn-dark { background: var(--bn-dark); color: #fff; }
 .bn-btn-dark:hover:not(:disabled) { background: #063b2c; }
 .bn-btn-yellow { background: var(--bn-yellow); color: var(--bn-ink); }
@@ -52,6 +53,8 @@ body.bn-locked { overflow: hidden; }
 .bn a.bn-btn-outline { color: var(--bn-dark); }
 .bn-btn-outline:hover:not(:disabled) { border-color: #cfcfcf; }
 .bn-btn-danger { background: #fff; border-color: var(--bn-err); color: var(--bn-err); }
+.bn-btn-red { background: #ef4444; color: #f8fafc; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+.bn-btn-red:hover:not(:disabled) { background: rgba(239, 68, 68, .9); }
 .bn-btn-soft { background: #e6e6e6; color: var(--bn-ink); }
 .bn-btn:disabled { cursor: not-allowed; opacity: .45; }
 .bn-btn-dark:disabled { background: #e3e3e3; color: #9e9e9e; opacity: 1; }
@@ -60,6 +63,21 @@ body.bn-locked { overflow: hidden; }
 @keyframes bn-spin { to { transform: rotate(360deg); } }
 .bn-link, .bn-linkbtn { background: none; border: 0; padding: 0; color: var(--bn-link); text-decoration: underline; cursor: pointer; font-size: 13px; }
 .bn-loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 48px 0; color: var(--bn-muted); }
+
+/* ── skeleton (rate being locked) ── */
+.bn-skel { --a: #e4e4e4; --b: #f3f3f3; display: block; max-width: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--a) 0%, var(--b) 40%, var(--a) 80%) 0 0 / 300% 100%; animation: bn-shimmer 1.4s ease-in-out infinite; }
+.bn-summary-top .bn-skel { --a: #d9d9d9; --b: #e8e8e8; }
+.bn-skel-mt { margin-top: 10px; }
+.bn-skel-mt-lg { margin-top: 28px; }
+.bn-skel-mt-sm { margin-top: 6px; }
+.bn-skel-tab { padding: 10px 18px; color: var(--bn-faint); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.bn-skel-tab.is-active { color: var(--bn-muted); font-weight: 500; border-bottom-color: #d4d4d4; }
+.bn-skel-lines { display: grid; gap: 12px; padding: 16px 8px 6px; }
+.bn-skel-lines > div { display: flex; justify-content: space-between; align-items: center; }
+.bn-skel-btn { flex: 1; }
+.bn-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@keyframes bn-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .bn-skel { animation: none; } }
 
 /* ── modal ── */
 .bn-overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(20, 20, 20, .35); backdrop-filter: blur(6px); }
@@ -80,6 +98,20 @@ body.bn-locked { overflow: hidden; }
 .bn-modal-actions-end { justify-content: flex-end; }
 .bn-modal-actions-end > .bn-btn:last-child { flex: 0 0 auto; }
 .bn-modal .bn-alert, .bn-modal .bn-grid-3 { margin-bottom: 20px; }
+/* "Cancel Booking?": the app's CancelFxTransferDialog (Dialog: #FAFAFA, p-9, rounded-2xl, max 32rem; X top-right;
+   centred title; Close 160×44 outline | Leave and Cancel 224×44 red, spread apart) */
+.bn-modal.bn-modal-leave { position: relative; display: grid; gap: 16px; max-width: min(32rem, calc(100vw - 2rem)); padding: 36px; border-radius: 16px; border: 1px solid #e2e8f0; background: #fafafa; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1); }
+.bn-modal-leave .bn-leave-x { position: absolute; top: 16px; right: 16px; width: 24px; height: 24px; padding: 4px; border: 0; border-radius: 2px; background: transparent; color: #141414; opacity: .7; }
+.bn-modal-leave .bn-leave-x:hover { opacity: 1; }
+.bn-modal-leave .bn-leave-title { margin: 0; text-align: center; font-size: 24px !important; line-height: 32px; font-weight: 600; color: #141414; }
+.bn-leave-text { margin: 0; font-size: 16px; line-height: 24px; color: #141414; }
+.bn-leave-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bn-leave-actions .bn-btn { min-height: 44px; height: 44px; padding: 0 20px; font-size: 16px; }
+.bn-leave-actions .bn-btn-outline { width: 160px; border-color: #e2e8f0; background: transparent; color: var(--bn-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+.bn-leave-actions .bn-btn-outline:hover:not(:disabled) { background: #f1f5f9; border-color: #e2e8f0; }
+.bn-leave-actions .bn-btn-red { width: 224px; }
+@media (max-width: 1023px) { .bn-modal-leave .bn-leave-title { font-size: 20px !important; line-height: 28px; font-weight: 700; } }
+@media (max-width: 480px) { .bn-modal.bn-modal-leave { padding: 28px 20px; } .bn-leave-actions .bn-btn { flex: 1; width: auto; min-width: 0; padding: 0 12px; } }
 .bn-x { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--bn-line); background: #fff; display: grid; place-items: center; cursor: pointer; flex: none; }
 
 /* ── page head + timer ── */
@@ -94,7 +126,10 @@ body.bn-locked { overflow: hidden; }
 .bn-cols { display: grid; grid-template-columns: minmax(0, 500px) minmax(0, 1fr); gap: clamp(24px, 6vw, 92px); align-items: start; }
 .bn-form { display: grid; gap: 16px; }
 .bn-hero { margin: 0; position: sticky; top: 24px; }
-.bn-hero img { display: block; width: 100%; aspect-ratio: 600 / 700; object-fit: cover; border-radius: 32px; }
+.bn-hero img { display: block; width: 100%; aspect-ratio: 600 / 700; object-fit: cover; border-radius: 32px; transition: opacity .25s; }
+.bn-hero-skel { display: none; }
+.bn-hero.is-loading .bn-hero-skel { display: block; position: absolute; inset: 0; border-radius: 32px; }
+.bn-hero.is-loading img { opacity: 0; }
 .bn-h2 { font-size: 18px; font-weight: 500 !important; color: #5e5e5e; margin-top: 28px !important; }
 .bn-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; align-items: start; }
 .bn-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 12px; align-items: end; }
@@ -134,16 +169,12 @@ body.bn-locked { overflow: hidden; }
 .bn-ico { display: grid; place-items: center; color: #3a3a3a; flex: none; }
 .bn-chev { flex: none; color: #3a3a3a; }
 .bn-select-value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bn-cc { display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 80px; height: 32px; padding: 0 10px 0 8px; border: 0; border-radius: 999px; background: #f5f5f5; color: #737373 !important; font-size: 14px; flex: none; cursor: pointer; }
-.bn-cc:hover { background: #ededed; }
-.bn-menu.bn-cc-menu { padding: 8px; right: auto; width: min(340px, 100%); display: grid; gap: 6px; max-height: none; overflow: visible; }
-.bn-cc-menu ul { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; }
-.bn-cc-search { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 40px; border-radius: 999px; background: #fff; border: 1px solid var(--bn-line); color: var(--bn-muted); }
-.bn-cc-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: 14px; color: var(--bn-ink); }
-.bn-cc-opt { gap: 12px; padding: 9px 12px; }
-.bn-cc-name { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bn-cc-code { font-size: 13px; color: var(--bn-muted); }
-.bn-cc-none { padding: 10px 12px; }
+/* phone: the country-code pill (react-select; its styles are in ui.tsx, after the app's DynamicPhoneNumber) */
+.bn-cc { position: relative; display: flex; align-items: center; height: 32px; width: max-content; min-width: 80px; border-radius: 999px; background: #f5f5f5; color: #737373; flex: none; }
+.bn-cc-label { display: inline-flex; align-items: center; white-space: pre; }
+.bn-cc-label .bn-flag { margin-right: 8px; }
+.bn-cc-caret { transition: transform .2s; }
+.bn-cc-caret.is-open { transform: rotate(180deg); }
 .bn-err { display: flex; align-items: flex-start; gap: 4px; margin: 2px 0 0 16px; color: #dc2626; font-size: 14px; line-height: 20px; }
 .bn-err svg { flex: none; margin-top: 2px; }
 .bn-hint { font-size: 12px; color: var(--bn-muted); padding-left: 16px; }

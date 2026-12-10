@@ -51,7 +51,8 @@ export function orderUrl(ref: string) {
 }
 
 // The booked request and what the customer has entered survive a reload in this tab until the rate lock ends.
-export type SavedFlow = { booking: CreateResponse; customer: Customer; choices: Choices; agreed: boolean }
+/** rate: the pair leg's ExchangeRateCalculated as sent when the rate was locked (missing in older saves). */
+export type SavedFlow = { booking: CreateResponse; rate?: string; customer: Customer; choices: Choices; agreed: boolean }
 const KEY = "rlbn-flow"
 
 export function saveFlow(f: SavedFlow) {

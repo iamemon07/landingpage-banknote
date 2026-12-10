@@ -1,7 +1,7 @@
 // The flow (Figma "Bank notes from landing page", CAD → foreign):
 //   Lock ("Book Transaction", rate held 30 min) → Details (method, contact, location, paying, terms)
 //   → "Currency Amount Adjustment Required" (whole notes) → Review & Submit → "Submit Booking?" → Order (?ref=)
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import type { CreateResponse } from "./api/types"
 import { RLBN } from "./config"
 import { alignmentChoices, type Choices, type Customer } from "./lib/booking"
@@ -11,10 +11,11 @@ import { Details } from "./screens/Details"
 import { Lock } from "./screens/Lock"
 import { Order } from "./screens/Order"
 import { Review } from "./screens/Review"
-import { Btn, Modal, Page } from "./ui"
+import { Btn, CloseX, Modal, Page } from "./ui"
 
 type Flow = {
   booking: CreateResponse
+  rate?: string // the pair leg's ExchangeRateCalculated as sent
   customer: Customer
   choices: Choices
   agreed: boolean
@@ -23,14 +24,16 @@ type Flow = {
 
 const emptyCustomer: Customer = { firstName: "", lastName: "", email: "", phoneNumber: "", phoneCountry: "CA" }
 
-function startFlow(booking: CreateResponse): Flow {
+function startFlow(booking: CreateResponse, rate: string): Flow {
   return {
     booking,
+    rate,
     customer: emptyCustomer,
     choices: {
       receivingId: null, // the customer picks it (Figma: empty "Receiving method" first)
       payingId: null,
-      alignmentKey: null,
+      // as the app: the first whole-note option (round up) stands until the customer picks another
+      alignmentKey: alignmentChoices(booking)?.[0]?.key ?? null,
       fieldValues: {},
       purpose: "",
       purposeOther: "",
@@ -56,14 +59,15 @@ export function App() {
     return saved ? { ...saved, startedAt: Date.now() - 60_000 } : null
   })
   const [step, setStep] = useState<"details" | "review">("details")
-  const [adjust, setAdjust] = useState<"" | "create" | "review">("")
+  // the whole-note popup: opened once right after the rate is locked, then only from Review's "Adjust the amount again"
+  const [adjust, setAdjust] = useState(false)
   const [cancelAsk, setCancelAsk] = useState(false)
   const [expired, setExpired] = useState(false)
   const [focusPaying, setFocusPaying] = useState(false)
 
   // keep the booking and the form for a reload in this tab
   useEffect(() => {
-    if (flow) saveFlow({ booking: flow.booking, customer: flow.customer, choices: flow.choices, agreed: flow.agreed })
+    if (flow) saveFlow({ booking: flow.booking, rate: flow.rate, customer: flow.customer, choices: flow.choices, agreed: flow.agreed })
   }, [flow])
 
   // Back/forward between Details and Review
@@ -83,6 +87,88 @@ export function App() {
   const leave = () => {
     dropFlow()
     window.location.href = RLBN.home
+  }
+
+  // ── Leaving mid-booking (the app's useBlocker + CancelFxTransferDialog) ──
+  // While a booking is in progress, any way out (the logo, Log in, any link, the browser's Back) asks "Cancel
+  // Booking?" first. Not once the rate lock has ended, while submitting, or on the order page.
+  const [submitting, setSubmitting] = useState(false)
+  const guarded = !!flow && !orderRef && !expired && !submitting
+  const exitTo = useRef<(() => void) | null>(null) // where the customer was going; null = the website
+  const exiting = useRef(false)
+  const stepRef = useRef(step)
+  stepRef.current = step
+
+  const askLeave = useCallback((go: (() => void) | null) => {
+    exitTo.current = go
+    setCancelAsk(true)
+  }, [])
+
+  // Links that leave the page in this tab. New-tab links (Terms) and the page's own popups are left alone.
+  useEffect(() => {
+    if (!guarded) return
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null
+      if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return
+      const url = new URL(a.href, window.location.href)
+      if (url.protocol !== "http:" && url.protocol !== "https:") return // mailto:, tel:
+      const here = window.location
+      if (url.origin === here.origin && url.pathname === here.pathname && url.search === here.search) return // #hash
+      e.preventDefault()
+      askLeave(() => window.location.assign(url.href))
+    }
+    document.addEventListener("click", onClick, true)
+    return () => document.removeEventListener("click", onClick, true)
+  }, [guarded, askLeave])
+
+  // The browser's Back: an extra history entry catches it. On Review it steps back to Details (as the app's Back);
+  // on Details it asks, and leaving goes one more step back, to where the customer came from.
+  useEffect(() => {
+    if (!guarded) return
+    if (!window.history.state?.rlbnGuard) window.history.pushState({ rlbnGuard: true }, "", window.location.href)
+    const onPop = () => {
+      if (exiting.current) return
+      if (stepRef.current === "review") {
+        setStep("details")
+        window.history.pushState({ rlbnGuard: true }, "", window.location.href)
+        return
+      }
+      askLeave(() => {
+        // this entry + the guard entry are all there is when the page was opened straight: go to the website instead
+        if (window.history.length > 2) window.history.back()
+        else window.location.assign(RLBN.home)
+      })
+    }
+    window.addEventListener("popstate", onPop)
+    return () => window.removeEventListener("popstate", onPop)
+  }, [guarded, askLeave])
+
+  // After submitting, the guard's extra entry is still in the history: one Back press would land on the same page
+  // and seem to do nothing. Step over it to where the customer came from.
+  useEffect(() => {
+    if (!orderRef) return
+    const onPop = (e: PopStateEvent) => {
+      if (!e.state?.rlbnGuard) window.history.back()
+    }
+    window.addEventListener("popstate", onPop)
+    return () => window.removeEventListener("popstate", onPop)
+  }, [orderRef])
+
+  const stayInBooking = () => {
+    setCancelAsk(false)
+    exitTo.current = null
+    // the Back press used up the guard entry: put it back
+    if (guarded && !window.history.state?.rlbnGuard) window.history.pushState({ rlbnGuard: true }, "", window.location.href)
+  }
+  const confirmLeave = () => {
+    exiting.current = true
+    setCancelAsk(false)
+    dropFlow()
+    const go = exitTo.current
+    exitTo.current = null
+    if (go) go()
+    else window.location.href = RLBN.home
   }
 
   // ── Order page ──
@@ -108,10 +194,12 @@ export function App() {
     return (
       <Lock
         initial={initial}
-        onBooked={(booking) => {
+        onBooked={(booking, rate) => {
           markLocked()
-          setFlow(startFlow(booking))
+          setFlow(startFlow(booking, rate))
           setStep("details")
+          // not on a reload: a restored booking already had its chance (as the app)
+          if (alignmentChoices(booking)) setAdjust(true)
         }}
       />
     )
@@ -125,6 +213,7 @@ export function App() {
       {step === "details" ? (
         <Details
           booking={booking}
+          rate={flow.rate}
           customer={flow.customer}
           choices={flow.choices}
           agreed={flow.agreed}
@@ -134,20 +223,20 @@ export function App() {
           onAgreed={(agreed) => update({ agreed })}
           onCreate={() => {
             setFocusPaying(false)
-            if (choices) setAdjust("create")
-            else setStep("review")
+            setStep("review")
           }}
-          onCancel={() => setCancelAsk(true)}
+          onCancel={() => askLeave(null)}
           onExpired={onExpired}
         />
       ) : (
         <Review
           booking={booking}
+          rate={flow.rate}
           customer={flow.customer}
           choices={flow.choices}
           startedAt={flow.startedAt}
           onChoices={(c) => update({ choices: c })}
-          onAdjust={() => setAdjust("review")}
+          onAdjust={() => setAdjust(true)}
           onChangePaying={() => {
             setFocusPaying(true)
             setStep("details")
@@ -157,8 +246,9 @@ export function App() {
             setStep("details")
           }}
           onBack={() => setStep("details")}
-          onCancel={() => setCancelAsk(true)}
+          onCancel={() => askLeave(null)}
           onExpired={onExpired}
+          onBusy={setSubmitting}
           onSubmitted={(ref) => {
             dropFlow()
             goToOrder(ref)
@@ -169,28 +259,31 @@ export function App() {
 
       {choices && (
         <Adjust
-          open={!!adjust}
+          open={adjust}
           booking={booking}
           options={choices}
           value={flow.choices.alignmentKey}
-          onClose={() => setAdjust("")}
+          onClose={() => setAdjust(false)}
           onApply={(alignmentKey) => {
             update({ choices: { ...flow.choices, alignmentKey } })
-            setAdjust("")
-            setStep("review")
+            setAdjust(false)
           }}
         />
       )}
 
-      <Modal open={cancelAsk} onClose={() => setCancelAsk(false)} label="Cancel booking?" size="sm">
-        <h2 className="bn-modal-title bn-modal-title-sm">Cancel this booking?</h2>
-        <p className="bn-modal-text">Your locked rate will be released and the details you entered will be cleared.</p>
-        <div className="bn-modal-actions">
-          <Btn variant="outline" size="sm" onClick={() => setCancelAsk(false)}>
-            Keep booking
+      {/* the app's CancelFxTransferDialog with the Bank notes copy (bankNotes.cancelConfirm) */}
+      <Modal open={cancelAsk} onClose={stayInBooking} label="Cancel Booking?" size="leave">
+        <CloseX onClick={stayInBooking} className="bn-leave-x" />
+        <h2 className="bn-leave-title">Cancel Booking?</h2>
+        <p className="bn-leave-text">
+          Are you sure you want to cancel this booking process? If you leave now, your quoted rate will no longer be valid.
+        </p>
+        <div className="bn-leave-actions">
+          <Btn variant="outline" onClick={stayInBooking}>
+            Close
           </Btn>
-          <Btn size="sm" onClick={leave}>
-            Yes, cancel
+          <Btn variant="red" onClick={confirmLeave}>
+            Leave and Cancel
           </Btn>
         </div>
       </Modal>
