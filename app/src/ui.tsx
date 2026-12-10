@@ -27,7 +27,7 @@ import type { Instruction } from "./api/types"
 import { asset, RLBN } from "./config"
 import { iconKey } from "./lib/booking"
 import { flagUrl } from "./lib/text"
-import Select, { components as selectParts, type DropdownIndicatorProps, type StylesConfig } from "react-select"
+import Select, { components as selectParts, type DropdownIndicatorProps, type StylesConfig, type ValueContainerProps } from "react-select"
 import { callingCode, countryFlagUrl, nationalDigits, PHONE_COUNTRIES } from "./lib/phone"
 import { mapEmbedUrl, type Place } from "./lib/places"
 
@@ -650,6 +650,16 @@ const phoneSelectStyles: StylesConfig<PhoneOption, false> = {
   noOptionsMessage: (b) => ({ ...b, fontSize: 12, color: "#737373", padding: "16px 8px" }),
 }
 
+/**
+ * The app's ValueContainer (components/ui/select): the value and the search input sit in one flex row, so the
+ * typing cursor comes after the flag and "+1" instead of on top of the flag (react-select's default grid stacks them).
+ */
+const PhoneValue = ({ children, ...p }: ValueContainerProps<PhoneOption, false>) => (
+  <selectParts.ValueContainer {...p}>
+    <div className="bn-rs-row">{children}</div>
+  </selectParts.ValueContainer>
+)
+
 const PhoneCaret = (p: DropdownIndicatorProps<PhoneOption, false>) => (
   <selectParts.DropdownIndicator {...p}>
     <PiCaretDown size={16} className={cx("bn-cc-caret", p.selectProps.menuIsOpen && "is-open")} />
@@ -702,7 +712,7 @@ export function PhoneInput(props: {
             closeMenuOnScroll={(e) => !(e.target instanceof Element && e.target.closest(".bn-rs__menu"))}
             menuShouldScrollIntoView={false}
             maxMenuHeight={220}
-            components={{ DropdownIndicator: PhoneCaret }}
+            components={{ DropdownIndicator: PhoneCaret, ValueContainer: PhoneValue }}
             styles={phoneSelectStyles}
             onChange={(o) => o && props.onChange(o.iso, props.digits)}
           />

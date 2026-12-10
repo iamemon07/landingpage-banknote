@@ -179,6 +179,9 @@ body.bn-locked { overflow: hidden; }
 .bn-cc .bn-rs__input-container { margin: 0; padding: 0; font-size: 12px; color: #333; }
 .bn-cc .bn-rs__input { font: inherit !important; font-size: 12px !important; }
 .bn-cc-caret.is-open { transform: rotate(180deg); }
+.bn-cc .bn-rs-row { display: flex; align-items: center; gap: 8px; width: 100%; border: 1px solid transparent; }
+.bn-cc .bn-rs-row > .bn-rs__single-value, .bn-cc .bn-rs-row > .bn-rs__input-container { grid-area: auto; }
+.bn-cc .bn-rs-row > .bn-rs__single-value { flex: none; }
 .bn-err { display: flex; align-items: flex-start; gap: 4px; margin: 2px 0 0 16px; color: #dc2626; font-size: 14px; line-height: 20px; }
 .bn-err svg { flex: none; margin-top: 2px; }
 .bn-hint { font-size: 12px; color: var(--bn-muted); padding-left: 16px; }
