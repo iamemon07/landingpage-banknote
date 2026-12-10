@@ -156,8 +156,8 @@ body.bn-locked { overflow: hidden; }
 .bn-input.is-error, .bn-input.is-error:hover { border-color: #dc2626; }
 .bn-input.is-disabled { cursor: not-allowed; }
 .bn-inwrap { position: relative; flex: 1; min-width: 0; display: flex; align-self: stretch; align-items: center; }
-.bn-input input, .bn-select-btn { position: relative; z-index: 1; flex: 1; width: 100%; min-width: 0; height: 100%; border: 0; background: transparent; outline: none; font: inherit; font-size: 16px; padding: 0; color: var(--bn-ink); text-align: left; cursor: text; }
-.bn-input input:disabled { opacity: .5; cursor: not-allowed; }
+.bn-input input:not(.bn-rs__input), .bn-select-btn { position: relative; z-index: 1; flex: 1; width: 100%; min-width: 0; height: 100%; border: 0; background: transparent; outline: none; font: inherit; font-size: 16px; padding: 0; color: var(--bn-ink); text-align: left; cursor: text; }
+.bn-input input:not(.bn-rs__input):disabled { opacity: .5; cursor: not-allowed; }
 /* browser autofill: keep the field transparent (Chrome forces a blue background, so delay it forever) */
 .bn-input input:-webkit-autofill, .bn-input input:-webkit-autofill:hover, .bn-input input:-webkit-autofill:focus, .bn-input input:-webkit-autofill:active { -webkit-text-fill-color: var(--bn-ink); caret-color: var(--bn-ink); transition: background-color 600000s 0s, color 600000s 0s; }
 .bn-input input:autofill { background: transparent; }
@@ -170,10 +170,13 @@ body.bn-locked { overflow: hidden; }
 .bn-chev { flex: none; color: #3a3a3a; }
 .bn-select-value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* phone: the country-code pill (react-select; its styles are in ui.tsx, after the app's DynamicPhoneNumber) */
-.bn-cc { position: relative; display: flex; align-items: center; height: 32px; width: max-content; min-width: 80px; border-radius: 999px; background: #f5f5f5; color: #737373; flex: none; }
+.bn-cc { position: relative; display: flex; align-items: center; height: 32px; width: max-content; min-width: 80px; border-radius: 999px; background: #ebebeb; color: #737373; flex: none; }
 .bn-cc-label { display: inline-flex; align-items: center; white-space: pre; }
 .bn-cc-label .bn-flag { margin-right: 8px; }
 .bn-cc-caret { transition: transform .2s; }
+/* the pill's search box: typed where "+1" is (react-select's own inline input, untouched by the field styles) */
+.bn-cc .bn-rs__input-container { margin: 0; padding: 0; font-size: 12px; color: #333; }
+.bn-cc .bn-rs__input { font: inherit !important; font-size: 12px !important; }
 .bn-cc-caret.is-open { transform: rotate(180deg); }
 .bn-err { display: flex; align-items: flex-start; gap: 4px; margin: 2px 0 0 16px; color: #dc2626; font-size: 14px; line-height: 20px; }
 .bn-err svg { flex: none; margin-top: 2px; }
@@ -337,6 +340,35 @@ body.bn-locked { overflow: hidden; }
 .bn-order-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .bn-spacer { flex: 1; }
 
+/* ── guest order actions: cancel payment, I have paid, receipts ── */
+.bn-modal-leave .bn-cancelpay-title { margin: 0; text-align: center; font-size: 24px !important; line-height: 32px; font-weight: 600; color: #141414; }
+.bn-cancelpay-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bn-cancelpay-actions .bn-btn { min-height: 44px; height: 44px; padding: 0 20px; }
+.bn-cancelpay-terms { font-size: 14px; color: var(--bn-ink); text-decoration: underline; }
+.bn-paidrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.bn-paidrow b { font-size: 15px; font-weight: 600; }
+.bn-upload { display: grid; gap: 12px; }
+.bn-upload p { margin: 0; font-size: 14px; }
+.bn-optional { color: var(--bn-faint); }
+.bn-upload-actions { display: flex; justify-content: flex-end; }
+.bn-tl-footer { display: flex; justify-content: flex-end; margin-top: 12px; }
+.bn-receipts { display: grid; gap: 10px; }
+.bn-receipt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bn-receipt-list li { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; font-size: 13px; }
+.bn-receipt-list li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bn-receipt-list li.is-saved { background: #f6f7f7; }
+.bn-receipt-list li button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--bn-ink); cursor: pointer; }
+.bn-receipt-list li button:hover:not(:disabled) { background: #eef0f0; }
+.bn-drop-zone { position: relative; display: grid; justify-items: center; gap: 4px; padding: 20px; border: 1.5px dashed #c9c9c9; border-radius: 12px; background: #fff; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+.bn-drop-zone.is-over, .bn-drop-zone:hover { border-color: var(--bn-ink); background: #fafafa; }
+.bn-drop-zone.is-disabled { opacity: .6; cursor: not-allowed; }
+.bn-drop-zone b { font-size: 14px; font-weight: 600; }
+.bn-drop-zone small { font-size: 12px; color: var(--bn-faint); }
+.bn-drop-zone input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.bn-receipt-lead { margin: 4px 0 0; font-size: 14px; color: var(--bn-faint); }
+.bn-receipt-actions { flex-wrap: wrap; }
+@media (max-width: 480px) { .bn-cancelpay-actions .bn-btn { flex: 1; } .bn-cancelpay-terms { width: 100%; text-align: center; } }
+
 /* ── notices with an icon / Interac logo ── */
 .bn-notice.has-glyph { grid-template-columns: auto 1fr; align-items: start; column-gap: 14px; }
 .bn-notice-glyph { display: grid; place-items: center; padding-top: 1px; }
@@ -400,8 +432,6 @@ body.bn-locked { overflow: hidden; }
 .is-pending .bn-tl-head b { font-weight: 400; color: #9a9a9a; }
 .bn-tl-head small { font-size: 12px; color: #555; }
 .bn-tl-body p { margin: 4px 0 0; font-size: 13px; color: #4b4b4b; }
-.bn-report { font-size: 14px; }
-.bn .bn-report:disabled { color: var(--bn-faint); cursor: not-allowed; text-decoration: none; }
 
 /* ── small screens ── */
 @media (max-width: 900px) {

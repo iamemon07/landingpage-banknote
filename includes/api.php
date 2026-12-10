@@ -126,3 +126,85 @@ function rlbn_reference_amount( $from, $to, $foreign ) {
 	}
 	return null;
 }
+
+/**
+ * GET one guest PDF (banknote/public/exportDetails | handoverReceipt | exportInstruction). Returns the PDF bytes,
+ * or WP_Error mapped like rlbn_api_post.
+ */
+function rlbn_api_pdf( $action, $request_id ) {
+	$base = rlbn_api_base();
+	if ( '' === $base ) {
+		return new WP_Error( 'unavailable', 'Booking is temporarily unavailable.', array( 'status' => 503 ) );
+	}
+	$res = wp_remote_get(
+		add_query_arg( array( 'requestId' => rawurlencode( $request_id ) ), $base . '/banknote/public/' . $action ),
+		array(
+			'timeout' => 30,
+			'headers' => array( 'Accept' => 'application/pdf, application/json' ),
+		)
+	);
+	if ( is_wp_error( $res ) ) {
+		return new WP_Error( 'unavailable', 'Booking is temporarily unavailable.', array( 'status' => 503 ) );
+	}
+	$code = (int) wp_remote_retrieve_response_code( $res );
+	$body = (string) wp_remote_retrieve_body( $res );
+	$type = (string) wp_remote_retrieve_header( $res, 'content-type' );
+	if ( 200 === $code && false !== stripos( $type, 'application/pdf' ) && '%PDF' === substr( $body, 0, 4 ) ) {
+		return $body;
+	}
+	if ( $code >= 400 && $code < 500 ) {
+		return new WP_Error( 'rejected', rlbn_api_message( json_decode( $body, true ) ), array( 'status' => $code ) );
+	}
+	return new WP_Error( 'unavailable', 'The file is temporarily unavailable.', array( 'status' => 503 ) );
+}
+
+/**
+ * POST guest receipt files to banknote/public/uploadReceipt (multipart: requestId + files). $files are
+ * array( 'name', 'type', 'path' ) already checked by the route. Same error mapping as rlbn_api_post.
+ */
+function rlbn_api_upload( $request_id, array $files ) {
+	$base = rlbn_api_base();
+	if ( '' === $base ) {
+		return new WP_Error( 'unavailable', 'Booking is temporarily unavailable.', array( 'status' => 503 ) );
+	}
+	$boundary = 'rlbn' . wp_generate_password( 24, false );
+	$eol      = "\r\n";
+	$body     = '--' . $boundary . $eol
+		. 'Content-Disposition: form-data; name="requestId"' . $eol . $eol
+		. $request_id . $eol;
+	foreach ( $files as $f ) {
+		$bytes = file_get_contents( $f['path'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- an uploaded temp file
+		if ( false === $bytes ) {
+			return new WP_Error( 'rejected', 'A file could not be read. Please try again.', array( 'status' => 422 ) );
+		}
+		$body .= '--' . $boundary . $eol
+			. 'Content-Disposition: form-data; name="files"; filename="' . str_replace( '"', '', $f['name'] ) . '"' . $eol
+			. 'Content-Type: ' . $f['type'] . $eol . $eol
+			. $bytes . $eol;
+	}
+	$body .= '--' . $boundary . '--' . $eol;
+
+	$res = wp_remote_post(
+		$base . '/banknote/public/uploadReceipt',
+		array(
+			'timeout' => 60,
+			'headers' => array(
+				'Content-Type' => 'multipart/form-data; boundary=' . $boundary,
+				'Accept'       => 'application/json',
+			),
+			'body'    => $body,
+		)
+	);
+	if ( is_wp_error( $res ) ) {
+		return new WP_Error( 'unavailable', 'Booking is temporarily unavailable.', array( 'status' => 503 ) );
+	}
+	$code = (int) wp_remote_retrieve_response_code( $res );
+	$data = json_decode( wp_remote_retrieve_body( $res ), true );
+	if ( $code >= 500 || null === $data ) {
+		return new WP_Error( 'unavailable', 'Booking is temporarily unavailable.', array( 'status' => 503 ) );
+	}
+	if ( $code >= 400 ) {
+		return new WP_Error( 'rejected', rlbn_api_message( $data ), array( 'status' => $code ) );
+	}
+	return $data;
+}

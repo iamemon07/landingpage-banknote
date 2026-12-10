@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.4.7
+Stable tag: 0.4.9
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,14 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 0.4.9 =
+* Order page: the Confirmation File download is removed, matching the app (bank notes offer only Instructions and the Payment Receipt).
+
+= 0.4.8 =
+* Order page: guests can Cancel Payment (with a reason), mark "I have Paid" / "I Have Not Paid", upload payment receipts (wire / bill payment, up to 5 files of 10 MB), and download the Instructions and Payment Receipt PDFs. Needs the matching back-end banknote/public routes.
+* Order page: "Report A Problem" removed for guests.
+* Phone field: the country search is typed inside the +code pill, as in the app.
 
 = 0.4.7 =
 * Order page (?ref=): a skeleton of the page while the booking loads, instead of a spinner.

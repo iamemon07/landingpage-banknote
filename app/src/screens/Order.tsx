@@ -2,7 +2,7 @@
 // "Thanks for submitting your order!", payment instructions, notices, and the booking's details.
 import { ArrowLeft, Check, Download, Link2, X } from "lucide-react"
 import { useCallback, useEffect, useState, type ReactNode } from "react"
-import { api, ApiError } from "../api/client"
+import { api, ApiError, type FileKind } from "../api/client"
 import type { DetailsResponse, PaymentMethod, TrackingResponse, TrackingStep } from "../api/types"
 import { asset, RLBN } from "../config"
 import { detailsStatus, money, type StatusView } from "../lib/booking"
@@ -11,13 +11,7 @@ import { placeFromDetails, type Place } from "../lib/places"
 import { orderUrl } from "../lib/handover"
 import { SafeHtml } from "../lib/text"
 import { Alert, Btn, copyText, CopyButton, HoursMapLink, Notice, OrderSkeleton } from "../ui"
-
-/**
- * Guest "Cancel Payment", "I Have Paid", "Confirmation File" and "Instructions" need guest API routes that don't
- * exist yet (the in-app ones require a login). Shown disabled until then; switch this on when they are added.
- */
-const GUEST_ACTIONS_READY = false
-const SOON = "Available soon"
+import { CancelPaymentModal, markedPaidText, ReceiptPicker, ReceiptPromptModal } from "./OrderActions"
 
 const TITLES: Record<StatusView, string> = {
   awaiting_payment: "Thanks for submitting your order!",
@@ -30,6 +24,9 @@ const TITLES: Record<StatusView, string> = {
 
 const isReference = (name: string, label: string) => /reference|memo/i.test(`${name} ${label}`)
 const isCash = (m: PaymentMethod | null) => m === "CASH_PICKUP" || m === "CASH_DELIVERY"
+/** Receipts are for bank funding only (wire, EFT, bill payment), as in the app; never cash or E-Transfer. */
+const isWireOrBill = (m: PaymentMethod | null, label: string | null) =>
+  !isCash(m) && m !== "ETRANSFER" && /wire|bill|eft/i.test(`${m ?? ""} ${label ?? ""}`)
 type ApiNotice = DetailsResponse["Notices"][number]
 
 /** "We have sent you an Interac request email to a@b.c. …" with the address in bold. */
@@ -60,6 +57,14 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
   const [err, setErr] = useState("")
   const [tab, setTab] = useState<"updates" | "details">("updates")
   const [copied, setCopied] = useState<"" | "ok" | "fail">("")
+  // the guest's actions
+  const [busy, setBusy] = useState<"" | "paid" | "unpaid" | "cancel" | "upload" | FileKind>("")
+  const [actionErr, setActionErr] = useState("")
+  const [done, setDone] = useState("")
+  const [cancelOpen, setCancelOpen] = useState(false)
+  const [promptOpen, setPromptOpen] = useState(false)
+  const [files, setFiles] = useState<File[]>([])
+  const [uploadErr, setUploadErr] = useState("")
 
   const load = useCallback(async () => {
     setErr("")
@@ -79,6 +84,33 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
       setCopied(ok ? "ok" : "fail")
       setTimeout(() => setCopied(""), 2000)
     })
+
+  /** Runs one action, then reloads the booking so every part of the page follows the new state. */
+  async function act(kind: NonNullable<typeof busy>, run: () => Promise<unknown>, ok = ""): Promise<boolean> {
+    setBusy(kind)
+    setActionErr("")
+    setDone("")
+    try {
+      await run()
+      if (ok) setDone(ok)
+      await load()
+      return true
+    } catch (e) {
+      setActionErr((e as ApiError).message)
+      return false
+    } finally {
+      setBusy("")
+    }
+  }
+  const download = (kind: FileKind) => void act(kind, () => api.downloadFile(refId, kind))
+  const markPaid = () => act("paid", () => api.markPaid(refId))
+  const upload = async (list: File[]) => {
+    if (!list.length) return false
+    setUploadErr("")
+    const ok = await act("upload", () => api.uploadReceipts(refId, list), "File uploaded successfully. Your request is sent for approval.")
+    if (ok) setFiles([])
+    return ok
+  }
 
   if (!d && !err) return <OrderSkeleton label="Loading your booking…" />
   if (!d) {
@@ -111,6 +143,24 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
   const showTimeline = !!t?.steps?.length && !closed && (payCash || !awaiting)
   const showInstructions = awaiting && !showTimeline
 
+  // The app's rules (FxBookingProcess, Bank Notes):
+  const pendingClient = c.TransferStatus === "PendingClient" || c.TransferStatus === "Booked"
+  const markedPaid = c.UserMarkedPaid
+  const receipts = d.Receipts ?? []
+  const finished = closed || status === "completed"
+  const fundingDone = !!t?.steps?.some((s) => /BOOKING_FUNDING|FUNDS_RECEIVED|TRANSACTION_FUNDING/i.test(s.key) && s.state === "completed")
+  const wireOrBill = isWireOrBill(c.PayingMethod, c.PayingMethodLabel)
+  const canCancel = pendingClient && !markedPaid && c.IsCancelable && !closed
+  const showPaid = pendingClient && !payCash && !markedPaid && !receipts.length && !closed
+  const showNotPaid = pendingClient && !!markedPaid && !receipts.length && !payCash
+  const showUpload = wireOrBill && !finished && !fundingDone && (!!markedPaid || receipts.length > 0 || !pendingClient)
+  const paidLine = markedPaid && !payCash && !finished ? markedPaidText(markedPaid) : ""
+  const iHavePaid = () => {
+    setUploadErr("")
+    if (wireOrBill) setPromptOpen(true)
+    else void markPaid()
+  }
+
   return (
     <div className="bn-order">
       <div className="bn-order-top">
@@ -140,9 +190,6 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
         <button type="button" role="tab" aria-selected={tab === "details"} className={tab === "details" ? "is-active" : ""} onClick={() => setTab("details")}>
           Details
         </button>
-        <Btn variant="soft" size="sm" className="bn-tabs-aside" disabled={!GUEST_ACTIONS_READY} title={GUEST_ACTIONS_READY ? undefined : SOON}>
-          <Download size={16} /> Confirmation File
-        </Btn>
       </div>
 
       {tab === "updates" ? (
@@ -151,6 +198,13 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
             <>
               {place && <ConfirmBox id={c.RequestId ?? t.requestId} />}
               <Timeline steps={t.steps} place={place} />
+              {c.HasHandoverReceipt && (
+                <div className="bn-tl-footer">
+                  <Btn variant="outline" size="sm" onClick={() => download("receipt")} busy={busy === "receipt"}>
+                    <Download size={16} /> Payment Receipt
+                  </Btn>
+                </div>
+              )}
             </>
           )}
 
@@ -171,7 +225,7 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
               <div className="bn-section-head">
                 <h3>Account You Should Pay to</h3>
                 {d.PaymentInstructions.length > 0 && (
-                  <Btn variant="soft" size="sm" disabled={!GUEST_ACTIONS_READY} title={GUEST_ACTIONS_READY ? undefined : SOON}>
+                  <Btn variant="soft" size="sm" onClick={() => download("instructions")} busy={busy === "instructions"}>
                     <Download size={16} /> Instructions
                   </Btn>
                 )}
@@ -215,34 +269,84 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
         <OrderDetails d={d} place={place} />
       )}
 
-      {showInstructions && (
-        <div className="bn-order-actions">
-          <Btn variant="danger" disabled={!GUEST_ACTIONS_READY} title={GUEST_ACTIONS_READY ? undefined : SOON}>
-            Cancel Payment
-          </Btn>
-          <span className="bn-spacer" />
-          <Btn variant="outline" onClick={() => (window.location.href = RLBN.home)}>
-            I'll Pay Later
-          </Btn>
-          <Btn variant="yellow" disabled={!GUEST_ACTIONS_READY} title={GUEST_ACTIONS_READY ? undefined : SOON}>
-            I have Paid
-          </Btn>
+      {tab === "updates" && (paidLine || showNotPaid) && (
+        <div className="bn-paidrow">
+          {paidLine ? <b>{paidLine}</b> : <span />}
+          {showNotPaid && (
+            <Btn variant="outline" onClick={() => void act("unpaid", () => api.clearPaid(refId))} busy={busy === "unpaid"}>
+              I Have Not Paid
+            </Btn>
+          )}
         </div>
       )}
 
-      {showTimeline && (
+      {tab === "updates" && showUpload && (
+        <section className="bn-upload">
+          <p>
+            You may now upload the payment receipt. This can speed up the approval process - <span className="bn-optional">Optional</span>
+          </p>
+          <ReceiptPicker files={files} saved={receipts} disabled={busy === "upload"} onChange={setFiles} onError={setUploadErr} />
+          <Alert>{uploadErr}</Alert>
+          <div className="bn-upload-actions">
+            <Btn onClick={() => void upload(files)} disabled={!files.length} busy={busy === "upload"}>
+              Submit File
+            </Btn>
+          </div>
+        </section>
+      )}
+
+      <Alert>{actionErr}</Alert>
+      {done && <Alert tone="info">{done}</Alert>}
+
+      {tab === "updates" && (canCancel || showPaid) && (
         <div className="bn-order-actions">
-          {awaiting && c.IsCancelable && (
-            <Btn variant="danger" disabled={!GUEST_ACTIONS_READY} title={GUEST_ACTIONS_READY ? undefined : SOON}>
+          {canCancel && (
+            <Btn variant="danger" onClick={() => setCancelOpen(true)}>
               Cancel Payment
             </Btn>
           )}
-          {/* In the app this opens the signed-in support chat; guests get it when a guest channel exists. */}
-          <button type="button" className="bn-link bn-report" disabled={!GUEST_ACTIONS_READY} title={GUEST_ACTIONS_READY ? undefined : SOON}>
-            Report A Problem
-          </button>
+          <span className="bn-spacer" />
+          {showPaid && (
+            <>
+              <Btn variant="outline" onClick={() => (window.location.href = RLBN.home)}>
+                I'll Pay Later
+              </Btn>
+              <Btn variant="yellow" onClick={iHavePaid} busy={busy === "paid"}>
+                I have Paid
+              </Btn>
+            </>
+          )}
         </div>
       )}
+
+      <CancelPaymentModal
+        open={cancelOpen}
+        busy={busy === "cancel"}
+        error={cancelOpen ? actionErr : ""}
+        onClose={() => {
+          setCancelOpen(false)
+          setActionErr("")
+        }}
+        onConfirm={(reason) =>
+          void act("cancel", () => api.cancel(refId, reason), "This booking has been cancelled.").then((ok) => ok && setCancelOpen(false))
+        }
+      />
+
+      <ReceiptPromptModal
+        open={promptOpen}
+        busy={busy === "upload" || busy === "paid"}
+        saved={receipts}
+        error={uploadErr || (promptOpen ? actionErr : "")}
+        onError={setUploadErr}
+        onClose={() => setPromptOpen(false)}
+        onSkip={() => {
+          setPromptOpen(false)
+          void markPaid()
+        }}
+        onUpload={async (list) => {
+          if ((await upload(list)) && (await markPaid())) setPromptOpen(false)
+        }}
+      />
     </div>
   )
 }

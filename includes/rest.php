@@ -8,6 +8,12 @@
  *   POST email-exists  → banknote/public/emailExists
  *   POST submit        → banknote/public/submit
  *   POST details       → banknote/public/getDetails
+ *   POST tracking      → banknote/publicTracking
+ *   POST mark-paid     → banknote/public/markUserPaid       ("I have Paid")
+ *   POST clear-paid    → banknote/public/clearUserPaid      ("I Have Not Paid")
+ *   POST cancel        → banknote/public/cancel             ("Cancel Payment")
+ *   POST receipts      → banknote/public/uploadReceipt      (multipart: requestId + files[])
+ *   GET  file          → banknote/public/exportDetails | exportInstruction | handoverReceipt  (a PDF download)
  *
  * In Demo mode the page answers itself in the browser and never calls these routes.
  */
@@ -24,6 +30,11 @@ function rlbn_routes() {
 		'submit'       => array( 'POST', 'rlbn_route_submit' ),
 		'details'      => array( 'POST', 'rlbn_route_details' ),
 		'tracking'     => array( 'POST', 'rlbn_route_tracking' ),
+		'mark-paid'    => array( 'POST', 'rlbn_route_mark_paid' ),
+		'clear-paid'   => array( 'POST', 'rlbn_route_clear_paid' ),
+		'cancel'       => array( 'POST', 'rlbn_route_cancel' ),
+		'receipts'     => array( 'POST', 'rlbn_route_receipts' ),
+		'file'         => array( 'GET', 'rlbn_route_file' ),
 	);
 	foreach ( $routes as $path => $r ) {
 		register_rest_route(
@@ -221,4 +232,163 @@ function rlbn_route_tracking( WP_REST_Request $r ) {
 		return $stop;
 	}
 	return rlbn_answer( rlbn_api_get( 'banknote/publicTracking', array( 'requestId' => $id ) ) );
+}
+
+/** The booking code from the request, or '' when it isn't one. */
+function rlbn_request_id( WP_REST_Request $r ) {
+	$id = sanitize_text_field( (string) $r->get_param( 'requestId' ) );
+	return preg_match( '/^[A-Za-z0-9_-]{4,64}$/', $id ) ? $id : '';
+}
+
+/** "I have Paid": the time is WordPress's own (UTC), not the browser's. */
+function rlbn_route_mark_paid( WP_REST_Request $r ) {
+	$id = rlbn_request_id( $r );
+	if ( '' === $id ) {
+		return rlbn_error( 'notfound', 'We could not find this booking.', 404 );
+	}
+	$stop = rlbn_gate( 'paid', 10, 500 );
+	if ( $stop ) {
+		return $stop;
+	}
+	return rlbn_answer(
+		rlbn_api_post(
+			'markUserPaid',
+			array(
+				'requestId'      => $id,
+				'userMarkedPaid' => gmdate( 'Y-m-d\TH:i:s\Z' ),
+			)
+		)
+	);
+}
+
+/** "I Have Not Paid". */
+function rlbn_route_clear_paid( WP_REST_Request $r ) {
+	$id = rlbn_request_id( $r );
+	if ( '' === $id ) {
+		return rlbn_error( 'notfound', 'We could not find this booking.', 404 );
+	}
+	$stop = rlbn_gate( 'paid', 10, 500 );
+	if ( $stop ) {
+		return $stop;
+	}
+	return rlbn_answer( rlbn_api_post( 'clearUserPaid', array( 'requestId' => $id ) ) );
+}
+
+/** "Cancel Payment" with the guest's reason (the app's list, or their own words up to 500 characters). */
+function rlbn_route_cancel( WP_REST_Request $r ) {
+	$id     = rlbn_request_id( $r );
+	$reason = mb_substr( trim( sanitize_text_field( (string) $r->get_param( 'reason' ) ) ), 0, 500 );
+	if ( '' === $id ) {
+		return rlbn_error( 'notfound', 'We could not find this booking.', 404 );
+	}
+	if ( '' === $reason ) {
+		return rlbn_error( 'details', 'Please choose a cancellation reason.', 422 );
+	}
+	$stop = rlbn_gate( 'cancel', 5, 200 );
+	if ( $stop ) {
+		return $stop;
+	}
+	return rlbn_answer(
+		rlbn_api_post(
+			'cancel',
+			array(
+				'requestId'   => $id,
+				'description' => $reason,
+			)
+		)
+	);
+}
+
+/**
+ * Receipt upload: up to 5 files of 10 MB, PDF / DOCX / JPG / PNG (the app's list). The back-end checks the files'
+ * content again before storing them.
+ */
+function rlbn_route_receipts( WP_REST_Request $r ) {
+	$id = rlbn_request_id( $r );
+	if ( '' === $id ) {
+		return rlbn_error( 'notfound', 'We could not find this booking.', 404 );
+	}
+	$stop = rlbn_gate( 'receipts', 10, 300 );
+	if ( $stop ) {
+		return $stop;
+	}
+	$params = $r->get_file_params();
+	$raw    = isset( $params['files'] ) && is_array( $params['files'] ) ? $params['files'] : array();
+	$list   = array();
+	if ( isset( $raw['name'] ) && is_array( $raw['name'] ) ) {
+		foreach ( array_keys( $raw['name'] ) as $i ) {
+			$list[] = array(
+				'name'     => $raw['name'][ $i ],
+				'tmp_name' => $raw['tmp_name'][ $i ],
+				'error'    => $raw['error'][ $i ],
+				'size'     => $raw['size'][ $i ],
+			);
+		}
+	} elseif ( isset( $raw['name'] ) ) {
+		$list[] = $raw;
+	}
+	if ( ! $list ) {
+		return rlbn_error( 'details', 'Please choose a file to upload.', 422 );
+	}
+	if ( count( $list ) > 5 ) {
+		return rlbn_error( 'details', 'You can upload up to 5 files at a time.', 422 );
+	}
+	$types = array(
+		'pdf'  => 'application/pdf',
+		'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+		'jpg'  => 'image/jpeg',
+		'jpeg' => 'image/jpeg',
+		'png'  => 'image/png',
+	);
+	$files = array();
+	foreach ( $list as $f ) {
+		$name = sanitize_file_name( (string) $f['name'] );
+		$ext  = strtolower( pathinfo( $name, PATHINFO_EXTENSION ) );
+		if ( UPLOAD_ERR_OK !== (int) $f['error'] || ! is_uploaded_file( $f['tmp_name'] ) ) {
+			return rlbn_error( 'details', 'A file could not be uploaded. Please try again.', 422 );
+		}
+		if ( ! isset( $types[ $ext ] ) ) {
+			return rlbn_error( 'details', 'Please upload a PDF, DOCX, JPG or PNG file.', 422 );
+		}
+		if ( (int) $f['size'] > 10 * MB_IN_BYTES ) {
+			return rlbn_error( 'details', 'Each file can be up to 10 MB.', 422 );
+		}
+		$files[] = array(
+			'name' => $name,
+			'type' => $types[ $ext ],
+			'path' => $f['tmp_name'],
+		);
+	}
+	return rlbn_answer( rlbn_api_upload( $id, $files ) );
+}
+
+/**
+ * A PDF download, the same two the app offers for bank notes: kind = instructions (payment instructions) or
+ * receipt (the signed hand-over receipt). Sent as the file itself; errors come back as the usual JSON.
+ */
+function rlbn_route_file( WP_REST_Request $r ) {
+	$id    = rlbn_request_id( $r );
+	$kinds = array(
+		'instructions' => array( 'exportInstruction', 'Instructions' ),
+		'receipt'      => array( 'handoverReceipt', 'Receipt' ),
+	);
+	$kind  = (string) $r->get_param( 'kind' );
+	if ( '' === $id || ! isset( $kinds[ $kind ] ) ) {
+		return rlbn_error( 'notfound', 'We could not find this file.', 404 );
+	}
+	$stop = rlbn_gate( 'file', 20, 1000 );
+	if ( $stop ) {
+		return $stop;
+	}
+	$pdf = rlbn_api_pdf( $kinds[ $kind ][0], $id );
+	if ( is_wp_error( $pdf ) ) {
+		return rlbn_answer( $pdf );
+	}
+	nocache_headers();
+	header( 'Content-Type: application/pdf' );
+	header( 'Content-Disposition: attachment; filename="RemitLand-' . $kinds[ $kind ][1] . '-' . $id . '.pdf"' );
+	header( 'Content-Length: ' . strlen( $pdf ) );
+	header( 'X-Content-Type-Options: nosniff' );
+	echo $pdf; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- PDF bytes from the RemitLand API
+	exit;
 }

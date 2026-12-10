@@ -104,6 +104,8 @@ type Stored = {
   create: CreateResponse
   submit?: SubmitRequest
   status: DetailsResponse["ConversionDetails"]["TransferStatus"]
+  paidAt?: string | null
+  receipts?: string[]
 }
 const KEY = "rlbn-demo"
 const all = (): Record<string, Stored> => {
@@ -161,6 +163,32 @@ export async function demo(route: Route, b: Record<string, unknown>): Promise<un
 
   const s = all()[String(b.requestId)]
   if (!s?.submit) throw new ApiError("rejected", "We could not find this booking.", 404)
+  const ref = String(b.requestId)
+
+  // After submitting: the same rules as the back-end's BanknoteService
+  if (route === "mark-paid") {
+    const paidAt = s.paidAt ?? new Date().toISOString()
+    save(ref, { ...s, paidAt })
+    return { userMarkedPaid: paidAt, message: "Banknote transfer marked as paid successfully." }
+  }
+  if (route === "clear-paid") {
+    save(ref, { ...s, paidAt: null })
+    return { message: "Marked-as-paid cleared." }
+  }
+  if (route === "cancel") {
+    if (s.status === "Canceled") throw new ApiError("rejected", "Banknote transfer was already canceled.", 400)
+    if (s.status !== "PendingClient" || s.paidAt) throw new ApiError("rejected", "This banknote transfer cannot be canceled.", 400)
+    save(ref, { ...s, status: "Canceled" })
+    return { message: "Banknote transfer canceled successfully." }
+  }
+  if (route === "receipts") {
+    const names = ((b.files as File[] | undefined) ?? []).map(
+      (f) => `Remitland/Users/guest-banknote/APP/BankNotes/${ref}/${f?.name ?? "receipt.pdf"}`,
+    )
+    const receipts = [...(s.receipts ?? []), ...names]
+    save(ref, { ...s, receipts })
+    return { receipt: receipts.join(","), message: "Receipt uploaded." }
+  }
   return route === "tracking" ? tracking(s) : details(s)
 }
 
@@ -316,8 +344,8 @@ function details(s: Stored): DetailsResponse {
       PayingMethodLabel: paying?.Title ?? null,
       ReceivingMethod: receiving?.PaymentMethod ?? null,
       ReceivingMethodLabel: receiving?.Title ?? null,
-      IsCancelable: true,
-      UserMarkedPaid: null,
+      IsCancelable: s.status === "PendingClient" && !s.paidAt,
+      UserMarkedPaid: s.paidAt ?? null,
       HasHandoverReceipt: false,
       PurposeOfTransaction: sub.PurposeOfTransaction ?? null,
       SourceOfFund: sub.SourceOfFund ?? null,
@@ -347,7 +375,7 @@ function details(s: Stored): DetailsResponse {
         }
       : null,
     Notices: notices,
-    Receipts: [],
+    Receipts: s.receipts ?? [],
   }
 }
 
@@ -398,4 +426,23 @@ function tracking(s: Stored): TrackingResponse {
     userMarkedPaid: null,
     steps,
   }
+}
+
+/** Demo mode: a one-page placeholder PDF in place of the API's document. */
+export async function demoFile(requestId: string, kind: string): Promise<Blob> {
+  await wait()
+  if (!all()[requestId]?.submit) throw new ApiError("rejected", "We could not find this booking.", 404)
+  const text = `RemitLand demo - ${kind} - ${requestId}`.replace(/[()\\]/g, "")
+  const stream = `BT /F1 18 Tf 60 760 Td (${text}) Tj ET`
+  const pdf = [
+    "%PDF-1.4",
+    "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+    "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+    "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj",
+    `4 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj`,
+    "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj",
+    "trailer << /Root 1 0 R >>",
+    "%%EOF",
+  ].join("\n")
+  return new Blob([pdf], { type: "application/pdf" })
 }
