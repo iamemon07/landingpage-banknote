@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.4.13
+Stable tag: 0.5.0
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,9 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 0.5.0 =
+* Release build of everything up to 0.4.13. No functional changes since 0.4.13.
 
 = 0.4.13 =
 * Booking pages: the form column is wider (up to 620px) and the image narrower, so field labels and their required * are no longer cut off (e.g. "Phone Number *").
