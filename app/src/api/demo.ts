@@ -372,7 +372,7 @@ function details(s: Stored): DetailsResponse {
       ReceivingMethodLabel: receiving?.Title ?? null,
       IsCancelable: s.status === "PendingClient" && !s.paidAt,
       UserMarkedPaid: s.paidAt ?? null,
-      HasHandoverReceipt: false,
+      HasHandoverReceipt: s.status === "Completed",
       PurposeOfTransaction: sub.PurposeOfTransaction ?? null,
       SourceOfFund: sub.SourceOfFund ?? null,
     },
@@ -440,6 +440,17 @@ function tracking(s: Stored): TrackingResponse {
             ? [pend("BANK_NOTES_PREPARATION", "Bank Notes Preparation"), pend("PICKUP", `Pickup • at ${where}`)]
             : [pend("TRANSFER_VERIFICATION", "Transfer Verification"), pend("PAYOUT_PROCESS", "Payout Process")]),
         ]
+  // Completed (buying notes, cash pickup): every step done, the pickup step with its Hours & Map link.
+  if (s.status === "Completed" && flow === "OTHER_TO_CASH") {
+    steps.splice(
+      0,
+      steps.length,
+      first,
+      done("BOOKING_FUNDING", "Funded", "We have successfully received your funds."),
+      done("BANK_NOTES_PREPARATION", "Bank Notes Ready For Pickup", "Your cash is ready for pickup now."),
+      { ...done("PICKUP", `Cash Paid • at ${where}`, "You picked up your cash."), action },
+    )
+  }
   // Canceled / Expired: the real API keeps the funding step "current" (audit events) and appends TRANSFER_CANCELLED.
   if (s.status === "Canceled" || s.status === "Expired") {
     const at = s.status === "Expired" ? (c.ExpireDateTime ?? now) : (s.cancelledAt ?? now)

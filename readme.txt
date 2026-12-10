@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.5.1
+Stable tag: 0.5.2
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,11 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 0.5.2 =
+* Receipt upload: after Submit File (or "Upload receipt & Proceed"), files no longer show twice for a moment (1 became 2, 2 became 4).
+* Order page timeline: "Hours & Map" sits right after the step title (e.g. "Cash Paid • at Toronto DT Branch Hours & Map"), before the date, instead of on its own line.
+* Demo mode: a completed order can be previewed.
 
 = 0.5.1 =
 * Adjust the amount: new design ("You pay" / "You get" per option, "Closest" badge, Cancel and "Apply the changes"). The amount closest to the exact one is now preselected and listed first (was: round up).

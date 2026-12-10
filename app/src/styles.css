@@ -524,3 +524,7 @@ body.bn-locked { overflow: hidden; }
   .bn-adj-rows > span { flex-wrap: nowrap; }
   .bn-adj-badge { position: absolute; top: -12px; right: 14px; padding: 2px 10px; font-size: 12px; }
 }
+
+/* Timeline: "Hours & Map" sits right after the step title, before the date (design). */
+.bn-tl-title { min-width: 0; }
+.bn-tl-title .bn-maplink { font-size: 14px; font-weight: 400; vertical-align: baseline; }

@@ -98,6 +98,9 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
   const [promptOpen, setPromptOpen] = useState(false)
   const [files, setFiles] = useState<File[]>([])
   const [uploadErr, setUploadErr] = useState("")
+  // The receipts on file when the receipt popup opened (the app's receiptPromptBaselineUrlsRef). The popup lists
+  // these plus its own picks; the reload after uploading must not add the just-uploaded files a second time.
+  const [promptSaved, setPromptSaved] = useState<string[]>([])
 
   const load = useCallback(async () => {
     setErr("")
@@ -140,9 +143,16 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
   const upload = async (list: File[]) => {
     if (!list.length) return false
     setUploadErr("")
-    const ok = await act("upload", () => api.uploadReceipts(refId, list), "File uploaded successfully. Your request is sent for approval.")
-    if (ok) setFiles([])
-    return ok
+    // Clear the local picks as soon as the upload succeeds, before act() reloads the booking: otherwise the reloaded
+    // receipts and the same local files show side by side for a moment (1 file → 2, 2 → 4).
+    return act(
+      "upload",
+      async () => {
+        await api.uploadReceipts(refId, list)
+        setFiles([])
+      },
+      "File uploaded successfully. Your request is sent for approval.",
+    )
   }
 
   if (!d && !err) return <OrderSkeleton label="Loading your booking…" />
@@ -206,7 +216,10 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
   )
   const iHavePaid = () => {
     setUploadErr("")
-    if (wireOrBill) setPromptOpen(true)
+    if (wireOrBill) {
+      setPromptSaved(receipts)
+      setPromptOpen(true)
+    }
     else void markPaid()
   }
 
@@ -387,7 +400,7 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
       <ReceiptPromptModal
         open={promptOpen}
         busy={busy === "upload" || busy === "paid"}
-        saved={receipts}
+        saved={promptSaved}
         error={uploadErr || (promptOpen ? actionErr : "")}
         onError={setUploadErr}
         onClose={() => setPromptOpen(false)}
@@ -444,16 +457,23 @@ function Timeline({ steps, place }: { steps: TrackingStep[]; place: Place | null
             {next && <span className={`bn-tl-line${s.state === "completed" && next.state !== "pending" ? " is-solid" : ""}`} aria-hidden />}
             <div className="bn-tl-body">
               <div className="bn-tl-head">
-                <b>{s.label}</b>
+                {/* "Cash Paid • at Toronto DT branch Hours & Map", then the date: the link follows the title inline. */}
+                <span className="bn-tl-title">
+                  <b>{s.label}</b>
+                  {s.action && (
+                    <>
+                      {" "}
+                      {place ? (
+                        <HoursMapLink place={place} />
+                      ) : (
+                        <a className="bn-maplink" href={s.action.url} target="_blank" rel="noopener">
+                          {s.action.label || "Hours & Map"}
+                        </a>
+                      )}
+                    </>
+                  )}
+                </span>
                 {(s.state === "completed" || s.state === "cancelled") && s.timestamp && <small>{stepDate(s.timestamp)}</small>}
-                {s.action &&
-                  (place ? (
-                    <HoursMapLink place={place} />
-                  ) : (
-                    <a className="bn-maplink" href={s.action.url} target="_blank" rel="noopener">
-                      {s.action.label || "Hours & Map"}
-                    </a>
-                  ))}
               </div>
               {s.description && s.state !== "pending" && <p>{s.description}</p>}
             </div>
