@@ -106,6 +106,8 @@ type Stored = {
   status: DetailsResponse["ConversionDetails"]["TransferStatus"]
   paidAt?: string | null
   receipts?: string[]
+  cancelReason?: string
+  cancelledAt?: string
 }
 const KEY = "rlbn-demo"
 const all = (): Record<string, Stored> => {
@@ -178,7 +180,7 @@ export async function demo(route: Route, b: Record<string, unknown>): Promise<un
   if (route === "cancel") {
     if (s.status === "Canceled") throw new ApiError("rejected", "Banknote transfer was already canceled.", 400)
     if (s.status !== "PendingClient" || s.paidAt) throw new ApiError("rejected", "This banknote transfer cannot be canceled.", 400)
-    save(ref, { ...s, status: "Canceled" })
+    save(ref, { ...s, status: "Canceled", cancelReason: String(b.reason ?? ""), cancelledAt: new Date().toISOString() })
     return { message: "Banknote transfer canceled successfully." }
   }
   if (route === "receipts") {
@@ -310,6 +312,30 @@ function details(s: Stored): DetailsResponse {
     })
   }
   notices.push(expiryNotice)
+  // Canceled / Expired: the back-end sends only the cancel or expiry notice (buildBanknoteNotices).
+  if (s.status === "Canceled") {
+    notices.splice(0, notices.length, {
+      Code: "CANCELED_BY_USER",
+      Type: "Error",
+      Title: "Order canceled by you",
+      Subtitle: null,
+      Description: `This transfer has been canceled at your request due to "${s.cancelReason ?? ""}". You may submit a new order if needed.`,
+      Icon: null,
+      Image: null,
+    })
+  }
+  if (s.status === "Expired") {
+    const at = expiry ? `${expiry.toLocaleDateString("en-US", { month: "short" })} ${expiry.getDate()} ${expiry.getFullYear()} | ${expiry.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false })}` : null
+    notices.splice(0, notices.length, {
+      Code: "PAYMENT_EXPIRED",
+      Type: "Error",
+      Title: "Payment time expired",
+      Subtitle: at,
+      Description: "This transaction has been canceled due to payment time expiry. You may submit a new order if needed.",
+      Icon: null,
+      Image: null,
+    })
+  }
   if (!fromRef && !isCash(receiving?.PaymentMethod)) {
     notices.push({ Code: "BANK_CREDIT_DELAY", Type: "Info", Title: "Keep in mind", Subtitle: null, Description: "It can take up to 2 working days for your bank to credit your account.", Icon: "Lightbulb", Image: null })
   }
@@ -399,7 +425,7 @@ function tracking(s: Stored): TrackingResponse {
   const getCash = cash(receiving?.PaymentMethod)
   const flow: TrackingResponse["flow"] = payCash ? (getCash ? "CASH_TO_CASH" : "CASH_TO_OTHER") : "OTHER_TO_CASH"
   const first = done("ORDER_BOOKED", "Order Submitted", "You successfully submitted a Bank Notes order.")
-  const steps =
+  const steps: TrackingResponse["steps"] =
     flow === "OTHER_TO_CASH"
       ? [
           first,
@@ -414,6 +440,21 @@ function tracking(s: Stored): TrackingResponse {
             ? [pend("BANK_NOTES_PREPARATION", "Bank Notes Preparation"), pend("PICKUP", `Pickup • at ${where}`)]
             : [pend("TRANSFER_VERIFICATION", "Transfer Verification"), pend("PAYOUT_PROCESS", "Payout Process")]),
         ]
+  // Canceled / Expired: the real API keeps the funding step "current" (audit events) and appends TRANSFER_CANCELLED.
+  if (s.status === "Canceled" || s.status === "Expired") {
+    const at = s.status === "Expired" ? (c.ExpireDateTime ?? now) : (s.cancelledAt ?? now)
+    steps.splice(2)
+    steps.push({
+      key: "TRANSFER_CANCELLED",
+      label: "Order Canceled",
+      description: "This order has been canceled. Please do not proceed with the payment.",
+      state: "cancelled",
+      startedAt: at,
+      completedAt: at,
+      timestamp: at,
+      action: null,
+    })
+  }
   return {
     requestId: c.RequestId ?? "",
     status: s.status,

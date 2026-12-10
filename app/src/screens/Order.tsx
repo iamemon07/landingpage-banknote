@@ -1,5 +1,6 @@
 // The order page (?ref=RequestId), also where the confirmation email lands:
 // "Thanks for submitting your order!", payment instructions, notices, and the booking's details.
+import { WarningCircle as PiWarningCircle } from "@phosphor-icons/react"
 import { ArrowLeft, Check, Download, Link2, X } from "lucide-react"
 import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { api, ApiError, type FileKind } from "../api/client"
@@ -18,8 +19,9 @@ const TITLES: Record<StatusView, string> = {
   in_review: "We're checking your payment",
   ready: "Your cash is ready for pickup",
   completed: "Your order is complete",
-  cancelled: "This booking was cancelled",
-  expired: "This booking has expired",
+  // The design's closed state, for a cancelled order and an expired one alike.
+  cancelled: "Your cash order is canceled!",
+  expired: "Your cash order is canceled!",
 }
 
 const isReference = (name: string, label: string) => /reference|memo/i.test(`${name} ${label}`)
@@ -43,12 +45,43 @@ function boldEmail(text: string) {
 }
 
 function ApiNoticeBox({ n }: { n: ApiNotice }) {
+  if (n.Type === "Error") return <CancelNotice title={n.Title} aside={n.Subtitle} html={n.Description} />
   const tone = (n.Type || "Default").toLowerCase() as "info" | "warning" | "error" | "default"
   return (
     <Notice tone={tone} icon={n.Icon} image={n.Image} title={n.Title} aside={n.Subtitle}>
       {n.Description ? <SafeHtml html={n.Description} /> : null}
     </Notice>
   )
+}
+
+/** The app's CancellationNoticeCard: "Order canceled by you", "Payment time expired" (with its date), … */
+function CancelNotice({ title, aside, html }: { title: string; aside?: string | null; html?: string | null }) {
+  return (
+    <div className="bn-cnote" role="status">
+      <div className="bn-cnote-head">
+        <span className="bn-cnote-title">
+          <PiWarningCircle size={24} aria-hidden />
+          <b>{title}</b>
+        </span>
+        {aside && <b className="bn-cnote-aside">{aside}</b>}
+      </div>
+      {html && (
+        <div className="bn-cnote-body">
+          <SafeHtml html={html} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** "Aug 18 2026 | 18:09" (the app's formatCancelAlertExpiryTime). */
+function expiryTime(iso: string | null | undefined): string {
+  if (!iso) return ""
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ""
+  const month = d.toLocaleDateString("en-US", { month: "short" })
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }).slice(0, 5)
+  return `${month} ${d.getDate()} ${d.getFullYear()} | ${time}`
 }
 
 export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
@@ -139,8 +172,13 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
   const notices = d.Notices.filter((n) => n !== interac)
   const payCash = isCash(c.PayingMethod)
   const place = placeFromDetails(d.LocationDetails)
+  // A cancelled or expired order ends with a TRANSFER_CANCELLED step. It keeps what happened before it and drops
+  // what never will (a funding step left "current", later steps still "pending"), as the design shows.
+  const hasCancelStep = !!t?.steps?.some((s) => s.state === "cancelled")
+  const steps = (t?.steps ?? []).filter((s) => !hasCancelStep || s.state === "completed" || s.state === "cancelled")
   // As in the app: paying in cash shows the timeline right away; other methods show payment instructions until paid.
-  const showTimeline = !!t?.steps?.length && !closed && (payCash || !awaiting)
+  // Cancelled or expired: the timeline stays, ending in the cancel step (the app's hasCancelledTrackingSteps).
+  const showTimeline = steps.length > 0 && (closed ? hasCancelStep : payCash || !awaiting)
   const showInstructions = awaiting && !showTimeline
 
   // The app's rules (FxBookingProcess, Bank Notes):
@@ -155,6 +193,17 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
   const showNotPaid = pendingClient && !!markedPaid && !receipts.length && !payCash
   const showUpload = wireOrBill && !finished && !fundingDone && (!!markedPaid || receipts.length > 0 || !pendingClient)
   const paidLine = markedPaid && !payCash && !finished ? markedPaidText(markedPaid) : ""
+  /** "You marked this transaction as paid on …" with "I Have Not Paid" on its right. */
+  const paidRow = (
+    <div className="bn-paidrow">
+      {paidLine ? <b>{paidLine}</b> : <span />}
+      {showNotPaid && (
+        <Btn variant="outline" className="bn-notpaid" onClick={() => void act("unpaid", () => api.clearPaid(refId))} busy={busy === "unpaid"}>
+          I Have Not Paid
+        </Btn>
+      )}
+    </div>
+  )
   const iHavePaid = () => {
     setUploadErr("")
     if (wireOrBill) setPromptOpen(true)
@@ -180,7 +229,8 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
 
       <div className="bn-thanks">
         <img src={asset("media/hand.png")} alt="" width={72} height={72} />
-        <h2>{TITLES[status]}</h2>
+        {/* Marked as paid but not yet received: still "Thanks for submitting your order!", as the design shows. */}
+        <h2>{TITLES[status === "in_review" && pendingClient ? "awaiting_payment" : status]}</h2>
       </div>
 
       <div className="bn-tabs" role="tablist">
@@ -197,7 +247,7 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
           {showTimeline && t && (
             <>
               {place && <ConfirmBox id={c.RequestId ?? t.requestId} />}
-              <Timeline steps={t.steps} place={place} />
+              <Timeline steps={steps} place={place} />
               {c.HasHandoverReceipt && (
                 <div className="bn-tl-footer">
                   <Btn variant="outline" size="sm" onClick={() => download("receipt")} busy={busy === "receipt"}>
@@ -263,29 +313,31 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
             <ApiNoticeBox key={n.Code + n.Title} n={n} />
           ))}
 
-          {!awaiting && !showTimeline && !d.Notices.length && <p className="bn-muted">We'll email you at each step of your order.</p>}
+          {status === "expired" && !d.Notices.some((n) => n.Type === "Error") && (
+            <CancelNotice
+              title="Payment time expired"
+              aside={expiryTime(t?.expireDateTime)}
+              html="This transaction has been canceled due to payment time expiry. You may submit a new order if needed."
+            />
+          )}
+
+          {!awaiting && !closed && !showTimeline && !d.Notices.length && <p className="bn-muted">We'll email you at each step of your order.</p>}
         </div>
       ) : (
         <OrderDetails d={d} place={place} />
       )}
 
-      {tab === "updates" && (paidLine || showNotPaid) && (
-        <div className="bn-paidrow">
-          {paidLine ? <b>{paidLine}</b> : <span />}
-          {showNotPaid && (
-            <Btn variant="outline" onClick={() => void act("unpaid", () => api.clearPaid(refId))} busy={busy === "unpaid"}>
-              I Have Not Paid
-            </Btn>
-          )}
-        </div>
-      )}
+      {tab === "updates" && (paidLine || showNotPaid) && !showUpload && paidRow}
 
       {tab === "updates" && showUpload && (
         <section className="bn-upload">
-          <p>
-            You may now upload the payment receipt. This can speed up the approval process - <span className="bn-optional">Optional</span>
-          </p>
-          <ReceiptPicker files={files} saved={receipts} disabled={busy === "upload"} onChange={setFiles} onError={setUploadErr} />
+          {(paidLine || showNotPaid) && paidRow}
+          <div>
+            <p className="bn-upload-lead">
+              You may now upload the payment receipt. This can speed up the approval process - <span className="bn-optional">Optional</span>
+            </p>
+            <ReceiptPicker files={files} saved={receipts} disabled={busy === "upload"} onChange={setFiles} onError={setUploadErr} />
+          </div>
           <Alert>{uploadErr}</Alert>
           <div className="bn-upload-actions">
             <Btn onClick={() => void upload(files)} disabled={!files.length} busy={busy === "upload"}>
@@ -328,7 +380,7 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
           setActionErr("")
         }}
         onConfirm={(reason) =>
-          void act("cancel", () => api.cancel(refId, reason), "This booking has been cancelled.").then((ok) => ok && setCancelOpen(false))
+          void act("cancel", () => api.cancel(refId, reason)).then((ok) => ok && setCancelOpen(false))
         }
       />
 
@@ -393,7 +445,7 @@ function Timeline({ steps, place }: { steps: TrackingStep[]; place: Place | null
             <div className="bn-tl-body">
               <div className="bn-tl-head">
                 <b>{s.label}</b>
-                {s.state === "completed" && s.timestamp && <small>{stepDate(s.timestamp)}</small>}
+                {(s.state === "completed" || s.state === "cancelled") && s.timestamp && <small>{stepDate(s.timestamp)}</small>}
                 {s.action &&
                   (place ? (
                     <HoursMapLink place={place} />

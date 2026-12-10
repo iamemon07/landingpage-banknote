@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { CreateResponse } from "./api/types"
 import { RLBN } from "./config"
-import { alignmentChoices, type Choices, type Customer } from "./lib/booking"
+import { alignmentChoices, closestChoice, type Choices, type Customer } from "./lib/booking"
 import { dropFlow, goToOrder, loadFlow, markLocked, readHandover, saveFlow } from "./lib/handover"
 import { Adjust } from "./screens/Adjust"
 import { Details } from "./screens/Details"
@@ -32,8 +32,8 @@ function startFlow(booking: CreateResponse, rate: string): Flow {
     choices: {
       receivingId: null, // the customer picks it (Figma: empty "Receiving method" first)
       payingId: null,
-      // as the app: the first whole-note option (round up) stands until the customer picks another
-      alignmentKey: alignmentChoices(booking)?.[0]?.key ?? null,
+      // the whole-note option closest to the exact amount stands until the customer picks another (design: "Closest")
+      alignmentKey: closestChoice(booking)?.key ?? null,
       fieldValues: {},
       purpose: "",
       purposeOther: "",

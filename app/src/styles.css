@@ -100,7 +100,7 @@ body.bn-locked { overflow: hidden; }
 .bn-modal .bn-alert, .bn-modal .bn-grid-3 { margin-bottom: 20px; }
 /* "Cancel Booking?": the app's CancelFxTransferDialog (Dialog: #FAFAFA, p-9, rounded-2xl, max 32rem; X top-right;
    centred title; Close 160×44 outline | Leave and Cancel 224×44 red, spread apart) */
-.bn-modal.bn-modal-leave { position: relative; display: grid; gap: 16px; max-width: min(32rem, calc(100vw - 2rem)); padding: 36px; border-radius: 16px; border: 1px solid #e2e8f0; background: #fafafa; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1); }
+.bn-modal.bn-modal-leave { position: relative; display: grid; gap: 16px; overflow: visible; max-width: min(32rem, calc(100vw - 2rem)); padding: 36px; border-radius: 16px; border: 1px solid #e2e8f0; background: #fafafa; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1); }
 .bn-modal-leave .bn-leave-x { position: absolute; top: 16px; right: 16px; width: 24px; height: 24px; padding: 4px; border: 0; border-radius: 2px; background: transparent; color: #141414; opacity: .7; }
 .bn-modal-leave .bn-leave-x:hover { opacity: 1; }
 .bn-modal-leave .bn-leave-title { margin: 0; text-align: center; font-size: 24px !important; line-height: 32px; font-weight: 600; color: #141414; }
@@ -349,28 +349,7 @@ body.bn-locked { overflow: hidden; }
 .bn-cancelpay-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .bn-cancelpay-actions .bn-btn { min-height: 44px; height: 44px; padding: 0 20px; }
 .bn-cancelpay-terms { font-size: 14px; color: var(--bn-ink); text-decoration: underline; }
-.bn-paidrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.bn-paidrow b { font-size: 15px; font-weight: 600; }
-.bn-upload { display: grid; gap: 12px; }
-.bn-upload p { margin: 0; font-size: 14px; }
-.bn-optional { color: var(--bn-faint); }
-.bn-upload-actions { display: flex; justify-content: flex-end; }
 .bn-tl-footer { display: flex; justify-content: flex-end; margin-top: 12px; }
-.bn-receipts { display: grid; gap: 10px; }
-.bn-receipt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.bn-receipt-list li { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; font-size: 13px; }
-.bn-receipt-list li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bn-receipt-list li.is-saved { background: #f6f7f7; }
-.bn-receipt-list li button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--bn-ink); cursor: pointer; }
-.bn-receipt-list li button:hover:not(:disabled) { background: #eef0f0; }
-.bn-drop-zone { position: relative; display: grid; justify-items: center; gap: 4px; padding: 20px; border: 1.5px dashed #c9c9c9; border-radius: 12px; background: #fff; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
-.bn-drop-zone.is-over, .bn-drop-zone:hover { border-color: var(--bn-ink); background: #fafafa; }
-.bn-drop-zone.is-disabled { opacity: .6; cursor: not-allowed; }
-.bn-drop-zone b { font-size: 14px; font-weight: 600; }
-.bn-drop-zone small { font-size: 12px; color: var(--bn-faint); }
-.bn-drop-zone input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.bn-receipt-lead { margin: 4px 0 0; font-size: 14px; color: var(--bn-faint); }
-.bn-receipt-actions { flex-wrap: wrap; }
 @media (max-width: 480px) { .bn-cancelpay-actions .bn-btn { flex: 1; } .bn-cancelpay-terms { width: 100%; text-align: center; } }
 
 /* ── notices with an icon / Interac logo ── */
@@ -464,4 +443,84 @@ body.bn-locked { overflow: hidden; }
   .bn-order { overflow-x: clip; }
   .bn-order-actions > .bn-btn { flex: 1; }
   .bn-spacer { display: none; }
+}
+
+/* ── Paid row + receipt upload (the app's uploadReceiptSection) ── */
+.bn-paidrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bn-paidrow b { flex: 1; min-width: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: #141414; }
+.bn-paidrow .bn-notpaid { flex: none; min-height: 56px; padding: 0 32px; color: #00261d; }
+@media (max-width: 480px) { .bn-paidrow { flex-wrap: wrap; } .bn-paidrow .bn-notpaid { margin-left: auto; } }
+.bn-upload { display: grid; gap: 32px; padding-top: 8px; }
+.bn-upload-lead { margin: 0 0 24px; font-size: 14px; line-height: 20px; color: #141414; }
+.bn-optional { color: #947100; }
+.bn-upload-actions { display: flex; justify-content: flex-end; }
+
+/* ── Upload box (the app's UploadFiles, compactAdd) ── */
+.bn-uf-zone { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 80px; padding: 16px; border: 2px dashed #d1d5db; border-radius: 8px; cursor: pointer; transition: border-color .15s, background .15s; }
+.bn-uf-zone.is-over { border-color: #3b82f6; background: #eff6ff; }
+.bn-uf-zone.is-disabled { border-color: #f3f4f6; cursor: default; }
+.bn-uf-zone input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.bn-uf-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 8px 12px 8px 8px; border-radius: 999px; background: #f3f4f6; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+.bn-uf-ext { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #d1d5db; color: #141414; font-size: 8px; line-height: 1; font-weight: 500; }
+.bn-uf-name { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: #141414; text-decoration: underline; }
+.bn .bn-uf-remove { display: grid; place-items: center; width: 20px; height: 20px; margin-left: 4px; padding: 0; border: 0; background: transparent; color: #6b7280; cursor: pointer; }
+.bn .bn-uf-remove:hover { color: #ef4444; }
+.bn-uf-label { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; font-size: 16px; line-height: 24px; color: #a5a7a6; }
+.bn-uf-zone.has-files .bn-uf-label { width: auto; margin-left: 16px; }
+.bn-uf-hint { display: flex; align-items: center; gap: 4px; margin: 2px 8px 0; font-size: 10px; line-height: 16px; color: #6b7280; }
+.bn-uf-hint svg { flex: none; }
+
+/* ── "Do you have a receipt to upload?" ── */
+.bn-rcpt { display: grid; gap: 20px; }
+.bn-rcpt-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.bn-rcpt-head h2 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; color: #141414; }
+.bn-rcpt-lead { margin: 4px 0 8px; font-size: 18px; line-height: 26px; color: #141414; }
+.bn-rcpt .bn-alert { margin: 0; }
+.bn-rcpt-actions { display: flex; gap: 12px; margin-top: 20px; }
+.bn-rcpt-actions .bn-btn { flex: 1; min-width: 0; min-height: 52px; }
+@media (max-width: 560px) { .bn-rcpt-actions { flex-direction: column-reverse; } .bn-rcpt-head h2 { font-size: 20px; line-height: 28px; } .bn-rcpt-lead { font-size: 16px; } }
+
+/* ── Cancel / expiry notice (the app's CancellationNoticeCard) ── */
+.bn-cnote { display: grid; gap: 12px; margin-top: 16px; padding: 20px 24px; border-radius: 16px; background: #f4e7e8; color: #e23a4a; }
+.bn-cnote-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.bn-cnote-title { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.bn-cnote-title svg { flex: none; }
+.bn-cnote-head b { font-size: 16px; line-height: 24px; font-weight: 600; }
+.bn-cnote-aside { margin-left: auto; white-space: nowrap; }
+.bn-cnote-body { font-size: 13px; line-height: 20px; white-space: pre-line; }
+.bn-cnote-body p { margin: 0; }
+.bn-cnote-body b, .bn-cnote-body strong { font-weight: 600; }
+.is-cancelled .bn-tl-head b { color: #e23a4a; }
+
+/* ── "Adjust the amount" (whole bank notes) ── */
+.bn-adj { display: grid; gap: 24px; }
+.bn-adj-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.bn-adj-head h2 { margin: 0; font-size: 28px; line-height: 36px; font-weight: 600; color: #141414; }
+.bn .bn-adj-x { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #141414; cursor: pointer; }
+.bn .bn-adj-x:hover { background: #f1f1f1; }
+.bn-adj-text { margin: 0; font-size: 17px; line-height: 26px; color: #4c4c4c; }
+.bn-adj-list { display: grid; gap: 20px; margin-top: 4px; }
+.bn .bn-adj-opt { display: flex; align-items: center; gap: 20px; width: 100%; padding: 20px 18px; border: 1px solid #e3e3e3; border-radius: 16px; background: #fff; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.bn .bn-adj-opt:hover { border-color: #c9c9c9; }
+.bn .bn-adj-opt.is-selected { padding: 19px 17px; border: 2px solid var(--bn-dark); background: #eaf4f1; }
+.bn-adj-radio { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #141414; }
+.is-selected > .bn-adj-radio::after { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--bn-dark); }
+.bn-adj-rows { display: grid; gap: 14px; flex: 1; min-width: 0; }
+.bn-adj-rows > span { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bn-adj-rows em { font-style: normal; font-size: 17px; color: #777a79; }
+.bn-adj-rows b { font-size: 17px; font-weight: 600; color: #141414; }
+.bn-adj-badge { flex: none; padding: 4px 14px; border-radius: 999px; background: #d3e7e0; color: #141414; font-size: 14px; font-weight: 500; }
+.bn-adj-actions { display: flex; justify-content: flex-end; gap: 20px; margin-top: 8px; }
+.bn-adj-actions .bn-btn { min-height: 56px; padding: 0 32px; font-size: 18px; font-weight: 500; }
+@media (max-width: 560px) {
+  .bn-adj-head h2 { font-size: 22px; line-height: 30px; }
+  .bn-adj-text, .bn-adj-rows em, .bn-adj-rows b { font-size: 15px; }
+  .bn .bn-adj-opt { gap: 12px; padding: 14px 12px; } .bn .bn-adj-opt.is-selected { padding: 13px 11px; }
+  .bn-adj-radio { width: 26px; height: 26px; } .is-selected > .bn-adj-radio::after { width: 14px; height: 14px; }
+  .bn-adj-actions .bn-btn { flex: 1; padding: 0 16px; font-size: 16px; }
+}
+@media (max-width: 560px) {
+  .bn .bn-adj-opt { position: relative; }
+  .bn-adj-rows > span { flex-wrap: nowrap; }
+  .bn-adj-badge { position: absolute; top: -12px; right: 14px; padding: 2px 10px; font-size: 12px; }
 }

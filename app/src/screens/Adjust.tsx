@@ -1,10 +1,10 @@
-// "Currency Amount Adjustment Required": we don't carry coins, so the customer picks the whole-note amount
-// above or below (API create → alignment [round up, round down]).
-import { ArrowRight } from "lucide-react"
+// "Adjust the amount": we only handle whole bank notes, so the customer picks the whole-note amount
+// closest to the exact one, or the other side of it (API create → alignment [round up, round down]).
+import { X } from "lucide-react"
 import { useEffect, useState } from "react"
 import type { AlignmentOption, CreateResponse } from "../api/types"
-import { money } from "../lib/booking"
-import { Btn, CloseX, Flag, Modal } from "../ui"
+import { closestChoice, foreignSide, money } from "../lib/booking"
+import { Btn, Flag, Modal } from "../ui"
 
 type Props = {
   open: boolean
@@ -16,57 +16,63 @@ type Props = {
 }
 
 export function Adjust({ open, booking, options, value, onApply, onClose }: Props) {
-  const [pick, setPick] = useState(value ?? options[0]?.key ?? "")
+  const closest = closestChoice(booking)?.key ?? options[0]?.key ?? ""
+  const [pick, setPick] = useState(value ?? closest)
   // reset to the saved choice when it opens (keyed on the option keys: the array is rebuilt on every render)
   const keys = options.map((o) => o.key).join("|")
   useEffect(() => {
-    if (open) setPick(value ?? options[0]?.key ?? "")
+    if (open) setPick(value ?? closest)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, value, keys])
 
+  const side = foreignSide(booking)
+  // the closest amount first, as the design lists it
+  const list = [...options].sort((a, b) => Number(b.key === closest) - Number(a.key === closest))
+
   return (
-    <Modal open={open} onClose={onClose} label="Currency Amount Adjustment Required" size="lg">
-      <div className="bn-modal-head">
-        <h2 className="bn-modal-title bn-modal-title-md">Currency Amount Adjustment Required</h2>
-        <CloseX onClick={onClose} />
-      </div>
-      <p className="bn-modal-text">
-        {booking.FromCurrency} {money(booking.FromAmount)} equals to {booking.ToCurrency} {money(booking.ToAmount)}.{" "}
-        <b>We don't carry coins</b>. You may proceed with one of these {options.length} options:
-      </p>
-      <div className="bn-align" role="radiogroup" aria-label="Whole-note amounts">
-        {options.map((o) => (
-          <button
-            key={o.key}
-            type="button"
-            role="radio"
-            aria-checked={pick === o.key}
-            className={`bn-align-opt${pick === o.key ? " is-selected" : ""}`}
-            onClick={() => setPick(o.key)}
-          >
-            <span className="bn-radio" aria-hidden />
-            <span className="bn-align-box">
-              <small>Pay</small>
-              <span>
-                <Flag currency={o.fromCurrency} /> <em>{o.fromCurrency}</em> <b>{money(o.fromAmount)}</b>
-              </span>
-            </span>
-            <span className="bn-align-arrow" aria-hidden>
-              <ArrowRight size={16} />
-            </span>
-            <span className="bn-align-box">
-              <small>Receive</small>
-              <span>
-                <Flag currency={o.toCurrency} /> <em>{o.toCurrency}</em> <b>{money(o.toAmount)}</b>
-              </span>
-            </span>
+    <Modal open={open} onClose={onClose} label="Adjust the amount" size="lg">
+      <div className="bn-adj">
+        <div className="bn-adj-head">
+          <h2>Adjust the amount</h2>
+          <button type="button" className="bn-adj-x" onClick={onClose} aria-label="Close">
+            <X size={24} />
           </button>
-        ))}
-      </div>
-      <div className="bn-modal-actions bn-modal-actions-end bn-adjust-actions">
-        <Btn onClick={() => pick && onApply(pick)} disabled={!pick}>
-          Apply the Changes
-        </Btn>
+        </div>
+        <p className="bn-adj-text">
+          We only {side.payout ? "pay out" : "accept"} whole {side.currency} bank notes, so {side.currency} {money(side.exact)} can’t be{" "}
+          paid exactly. Pick the closest amount:
+        </p>
+        <div className="bn-adj-list" role="radiogroup" aria-label="Whole-note amounts">
+          {list.map((o) => (
+            <button
+              key={o.key}
+              type="button"
+              role="radio"
+              aria-checked={pick === o.key}
+              className={`bn-adj-opt${pick === o.key ? " is-selected" : ""}`}
+              onClick={() => setPick(o.key)}
+            >
+              <span className="bn-adj-radio" aria-hidden />
+              <span className="bn-adj-rows">
+                <span>
+                  <Flag currency={o.fromCurrency} size={28} /> <em>You pay</em> <b>{o.fromCurrency} {money(o.fromAmount)}</b>
+                </span>
+                <span>
+                  <Flag currency={o.toCurrency} size={28} /> <em>You get</em> <b>{o.toCurrency} {money(o.toAmount)}</b>
+                </span>
+              </span>
+              {o.key === closest && <span className="bn-adj-badge">Closest</span>}
+            </button>
+          ))}
+        </div>
+        <div className="bn-adj-actions">
+          <Btn variant="outline" onClick={onClose}>
+            Cancel
+          </Btn>
+          <Btn onClick={() => pick && onApply(pick)} disabled={!pick}>
+            Apply the changes
+          </Btn>
+        </div>
       </div>
     </Modal>
   )

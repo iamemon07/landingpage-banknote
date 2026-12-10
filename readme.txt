@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.5.0
+Stable tag: 0.5.1
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,13 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 0.5.1 =
+* Adjust the amount: new design ("You pay" / "You get" per option, "Closest" badge, Cancel and "Apply the changes"). The amount closest to the exact one is now preselected and listed first (was: round up).
+* Order page, cancelled or expired: the timeline stays (Order Submitted, then Order Canceled in red with its date); steps that will never happen are hidden. Headline "Your cash order is canceled!". The cancel / "Payment time expired" notice matches the app (icon, expiry date on the right). The extra blue "This booking has been cancelled." message is gone.
+* Receipt upload matches the app: one dashed box with file pills, "Upload new files", and the "PDF, DOCX, JPG, PNG, Less than 10 MB" hint below. Same in the "Do you have a receipt to upload?" popup, which now has space above its buttons.
+* Marked as paid: "Thanks for submitting your order!" stays as the headline; "You marked this transaction as paid on …" and "I Have Not Paid" share one row above the upload; "Optional" in gold.
+* Cancel Payment popup: the reason list opens over the popup instead of being cut off inside it.
 
 = 0.5.0 =
 * Release build of everything up to 0.4.13. No functional changes since 0.4.13.

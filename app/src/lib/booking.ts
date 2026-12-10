@@ -230,6 +230,23 @@ export function alignmentChoices(c: CreateResponse): AlignmentOption[] | null {
   return list.length > 1 ? list : null
 }
 
+/** The foreign currency side of a booking: the notes we pay out (buying) or take in (selling), and its exact amount. */
+export function foreignSide(c: CreateResponse): { currency: string; exact: number; payout: boolean } {
+  const payout = c.FromCurrency === "CAD"
+  return payout
+    ? { currency: c.ToCurrency, exact: c.ToAmount, payout }
+    : { currency: c.FromCurrency, exact: c.FromAmount, payout }
+}
+
+/** The whole-note option nearest the exact amount (the design's "Closest"); on a tie, the first one. */
+export function closestChoice(c: CreateResponse): AlignmentOption | null {
+  const list = alignmentChoices(c)
+  if (!list) return null
+  const { payout, exact } = foreignSide(c)
+  const gap = (o: AlignmentOption) => Math.abs((payout ? o.toAmount : o.fromAmount) - exact)
+  return list.reduce((best, o) => (gap(o) < gap(best) ? o : best), list[0])
+}
+
 /** Amounts the customer will actually pay and get, after the whole-note choice. */
 export function chosenAmounts(c: CreateResponse, alignmentKey: string | null) {
   const a = c.alignment?.find((o) => o.key === alignmentKey)

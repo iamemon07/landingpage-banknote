@@ -1,7 +1,7 @@
 // The guest's actions on a submitted booking, as the app's request-process page (FxBookingProcess, Bank Notes):
 // "Cancel Payment" (CancelPaymentModal), "I have Paid" with the optional receipt prompt for wire / bill payment,
 // "You marked this transaction as paid on …" with "I Have Not Paid", and the receipt upload.
-import { FileText, Upload, X } from "lucide-react"
+import { FileArrowUp as PiFileArrowUp, WarningCircle as PiWarningCircle, X as PiX } from "@phosphor-icons/react"
 import { useEffect, useId, useRef, useState } from "react"
 import { RLBN } from "../config"
 import { Alert, Btn, CloseX, Dropdown, Modal, TextInput } from "../ui"
@@ -84,18 +84,25 @@ const savedName = (key: string) => {
   return last.replace(/^\d+-[a-z0-9]+-guest-banknote-/i, "")
 }
 
-/** Pick files (click or drop): already uploaded ones listed above, new ones with a remove button. */
+const ext = (name: string) => (name.split(".").pop() ?? "").toUpperCase()
+
+/**
+ * The app's UploadFiles (compactAdd): one dashed box holding the stored receipts and the new picks as pills
+ * (extension circle + underlined name, × on new picks), with "Upload files" centred while empty and
+ * "Upload new files" after the pills once there are any. The type / size hint sits under the box.
+ */
 export function ReceiptPicker(props: { files: File[]; saved: string[]; disabled?: boolean; onChange: (files: File[]) => void; onError: (msg: string) => void }) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
+  const hasFiles = props.saved.length + props.files.length > 0
 
   function add(list: FileList | null) {
     if (!list?.length) return
     const next = [...props.files]
     for (const f of Array.from(list)) {
       if (!okType(f)) return props.onError("Please upload a PDF, DOCX, JPG or PNG file.")
-      if (f.size > MAX_MB * 1024 * 1024) return props.onError(`Each file can be up to ${MAX_MB} MB.`)
+      if (f.size > MAX_MB * 1024 * 1024) return props.onError(`Each file must be less than ${MAX_MB} MB.`)
       if (!next.some((n) => n.name === f.name && n.size === f.size)) next.push(f)
     }
     if (next.length > MAX_FILES) return props.onError(`You can upload up to ${MAX_FILES} files at a time.`)
@@ -104,34 +111,13 @@ export function ReceiptPicker(props: { files: File[]; saved: string[]; disabled?
   }
 
   return (
-    <div className="bn-receipts">
-      {props.saved.length > 0 && (
-        <ul className="bn-receipt-list" aria-label="Uploaded receipts">
-          {props.saved.map((k) => (
-            <li key={k} className="is-saved">
-              <FileText size={16} aria-hidden /> <span>{savedName(k)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {props.files.length > 0 && (
-        <ul className="bn-receipt-list" aria-label="Files to upload">
-          {props.files.map((f) => (
-            <li key={f.name + f.size}>
-              <FileText size={16} aria-hidden /> <span>{f.name}</span>
-              <button type="button" aria-label={`Remove ${f.name}`} onClick={() => props.onChange(props.files.filter((x) => x !== f))} disabled={props.disabled}>
-                <X size={14} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+    <div className="bn-uf">
       <label
         htmlFor={id}
-        className={`bn-drop-zone${over ? " is-over" : ""}${props.disabled ? " is-disabled" : ""}`}
+        className={`bn-uf-zone${hasFiles ? " has-files" : ""}${over ? " is-over" : ""}${props.disabled ? " is-disabled" : ""}`}
         onDragOver={(e) => {
           e.preventDefault()
-          setOver(true)
+          if (!props.disabled) setOver(true)
         }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => {
@@ -140,9 +126,36 @@ export function ReceiptPicker(props: { files: File[]; saved: string[]; disabled?
           if (!props.disabled) add(e.dataTransfer.files)
         }}
       >
-        <Upload size={20} aria-hidden />
-        <b>{props.saved.length || props.files.length ? "Upload new files" : "Upload Files"}</b>
-        <small>PDF, DOCX, JPG, PNG · up to {MAX_MB} MB</small>
+        {props.saved.map((k) => (
+          <span key={k} className="bn-uf-chip is-saved">
+            <span className="bn-uf-ext">{ext(savedName(k))}</span>
+            <span className="bn-uf-name">{savedName(k)}</span>
+          </span>
+        ))}
+        {props.files.map((f) => (
+          <span key={f.name + f.size} className="bn-uf-chip">
+            <span className="bn-uf-ext">{ext(f.name)}</span>
+            <span className="bn-uf-name">{f.name}</span>
+            {!props.disabled && (
+              <button
+                type="button"
+                className="bn-uf-remove"
+                aria-label={`Remove ${f.name}`}
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  props.onChange(props.files.filter((x) => x !== f))
+                }}
+              >
+                <PiX size={14} />
+              </button>
+            )}
+          </span>
+        ))}
+        <span className="bn-uf-label">
+          <PiFileArrowUp size={24} aria-hidden />
+          {hasFiles ? "Upload new files" : "Upload files"}
+        </span>
         <input
           ref={input}
           id={id}
@@ -156,6 +169,10 @@ export function ReceiptPicker(props: { files: File[]; saved: string[]; disabled?
           }}
         />
       </label>
+      <p className="bn-uf-hint">
+        <PiWarningCircle size={16} aria-hidden />
+        PDF, DOCX, JPG, PNG, Less than {MAX_MB} MB
+      </p>
     </div>
   )
 }
@@ -172,29 +189,33 @@ export function ReceiptPromptModal(props: {
   onUpload: (files: File[]) => void
 }) {
   const [files, setFiles] = useState<File[]>([])
+  const { open, onError } = props
   useEffect(() => {
-    if (props.open) setFiles([])
-  }, [props.open])
+    if (open) {
+      setFiles([])
+      onError("")
+    }
+  }, [open, onError])
   const close = () => !props.busy && props.onClose()
 
   return (
     <Modal open={props.open} onClose={close} label="Do you have a receipt to upload?" size="lg">
-      <div className="bn-modal-head">
-        <div>
-          <h2 className="bn-modal-title bn-modal-title-sm">Do you have a receipt to upload?</h2>
-          <p className="bn-receipt-lead">You may now upload the payment receipt. This can speed up the approval process.</p>
+      <div className="bn-rcpt">
+        <div className="bn-rcpt-head">
+          <h2>Do you have a receipt to upload?</h2>
+          <CloseX onClick={close} />
         </div>
-        <CloseX onClick={close} />
-      </div>
-      <ReceiptPicker files={files} saved={props.saved} disabled={props.busy} onChange={setFiles} onError={props.onError} />
-      <Alert>{props.error}</Alert>
-      <div className="bn-modal-actions bn-receipt-actions">
-        <Btn variant="outline" onClick={props.onSkip} disabled={props.busy}>
-          Proceed without a receipt
-        </Btn>
-        <Btn variant="yellow" onClick={() => props.onUpload(files)} disabled={!files.length} busy={props.busy}>
-          Upload receipt &amp; Proceed
-        </Btn>
+        <p className="bn-rcpt-lead">You may now upload the payment receipt. This can speed up the approval process.</p>
+        <ReceiptPicker files={files} saved={props.saved} disabled={props.busy} onChange={setFiles} onError={props.onError} />
+        <Alert>{props.error}</Alert>
+        <div className="bn-rcpt-actions">
+          <Btn variant="outline" onClick={props.onSkip} disabled={props.busy}>
+            Proceed without a receipt
+          </Btn>
+          <Btn variant="yellow" onClick={() => props.onUpload(files)} disabled={!files.length} busy={props.busy}>
+            Upload receipt &amp; Proceed
+          </Btn>
+        </div>
       </div>
     </Modal>
   )
