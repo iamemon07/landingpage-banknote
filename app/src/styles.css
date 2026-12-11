@@ -544,7 +544,7 @@ body.bn-locked { overflow: hidden; }
 }
 
 /* Toast: the app's success toast (dark green, top right, title + text, ✕), above popups */
-.bn-toast-viewport { position: fixed; top: 0; right: 0; z-index: 11000; width: 100%; max-width: 420px; padding: 16px; pointer-events: none; }
+.bn-toast-viewport { position: fixed; top: 0; right: 0; z-index: 11000; width: 100%; max-width: 372px; padding: 16px; pointer-events: none; }
 .bn-toast { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 24px 16px 16px; border: 1px solid #e2e8f0; border-radius: 6px; background: #00261d; color: #fff; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1); pointer-events: auto; animation: bn-toast-in .25s ease-out; }
 .bn-toast-text { display: grid; gap: 4px; min-width: 0; }
 .bn-toast-title { font-size: 14px; line-height: 20px; font-weight: 600; }
