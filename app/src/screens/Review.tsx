@@ -1,6 +1,6 @@
 // "Review & Submit", then "Submit Booking?" → API submit → the order page.
 import { MoneyWavy as PiMoneyWavy } from "@phosphor-icons/react"
-import { ChevronLeft, Mail } from "lucide-react"
+import { ChevronLeft } from "lucide-react"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { api, ApiError } from "../api/client"
 import type { CreateResponse, Instruction } from "../api/types"
@@ -16,6 +16,7 @@ import {
   isBuying,
   chosenAmounts,
   findInstruction,
+  iconKey,
   isPickupField,
   instructionFields,
   money,
@@ -25,6 +26,7 @@ import {
   type Choices,
   type Customer,
 } from "../lib/booking"
+import { asset } from "../config"
 import { phoneLabel } from "../lib/phone"
 import { placeFromOption } from "../lib/places"
 import { RichText } from "../lib/text"
@@ -107,7 +109,7 @@ export function Review(p: Props) {
       type="email"
       autoComplete="email"
       maxLength={100}
-      icon={<Mail size={18} />}
+      icon={<img src={asset("media/interac.png")} alt="" className="bn-ico-interac" />}
       value={guestValue(INTERAC_EMAIL, ch, c)}
       onChange={(v) => setField(INTERAC_EMAIL, v)}
       error={showErr(INTERAC_EMAIL)}
@@ -165,7 +167,8 @@ export function Review(p: Props) {
             <div className="bn-rv-body">
               <div className="bn-rv-paybox">
                 <span className="bn-rv-paymain">
-                  <span className="bn-rv-payico">
+                  {/* The Interac logo is its own rounded tile (as the design), other methods an icon in a circle. */}
+                  <span className={iconKey(local) === "interac" ? "bn-rv-paylogo" : "bn-rv-payico"}>
                     <MethodIcon instruction={local} />
                   </span>
                   <span className="bn-rv-paytext">
@@ -183,7 +186,7 @@ export function Review(p: Props) {
               </div>
 
               {account === "interac" && buying && (
-                <Notice image="InteracLogo" title="This money must come from your account">
+                <Notice image="InteracLogo" icon="WarningCircle" title="This money must come from your account">
                   Only pay from an account in your name. We reject payments from anyone else, even family or friends.
                   We will send the payment request to this email.
                 </Notice>

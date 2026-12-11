@@ -52,7 +52,15 @@ export function orderUrl(ref: string) {
 
 // The booked request and what the customer has entered survive a reload in this tab until the rate lock ends.
 /** rate: the pair leg's ExchangeRateCalculated as sent when the rate was locked (missing in older saves). */
-export type SavedFlow = { booking: CreateResponse; rate?: string; customer: Customer; choices: Choices; agreed: boolean }
+/** adjust: the whole-note popup open at the time ("required" or "review"), so a reload shows it again. */
+export type SavedFlow = {
+  booking: CreateResponse
+  rate?: string
+  customer: Customer
+  choices: Choices
+  agreed: boolean
+  adjust?: "required" | "review" | null
+}
 const KEY = "rlbn-flow"
 
 export function saveFlow(f: SavedFlow) {

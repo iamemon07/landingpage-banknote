@@ -1,7 +1,7 @@
 // The guest's actions on a submitted booking, as the app's request-process page (FxBookingProcess, Bank Notes):
 // "Cancel Payment" (CancelPaymentModal), "I have Paid" with the optional receipt prompt for wire / bill payment,
 // "You marked this transaction as paid on …" with "I Have Not Paid", and the receipt upload.
-import { FileArrowUp as PiFileArrowUp, WarningCircle as PiWarningCircle, X as PiX } from "@phosphor-icons/react"
+import { FileArrowUp as PiFileArrowUp, Plus as PiPlus, WarningCircle as PiWarningCircle, X as PiX } from "@phosphor-icons/react"
 import { useEffect, useId, useRef, useState } from "react"
 import { RLBN } from "../config"
 import { Alert, Btn, CloseX, Dropdown, Modal, TextInput } from "../ui"
@@ -86,10 +86,14 @@ const savedName = (key: string) => {
 
 const ext = (name: string) => (name.split(".").pop() ?? "").toUpperCase()
 
+/** "27 KB", "3 MB" (the app's Utilities.fileSizeRate). */
+const fileSize = (bytes: number) => (bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / 1024 / 1024).toFixed(0)} MB`)
+
 /**
- * The app's UploadFiles (compactAdd): one dashed box holding the stored receipts and the new picks as pills
- * (extension circle + underlined name, × on new picks), with "Upload files" centred while empty and
- * "Upload new files" after the pills once there are any. The type / size hint sits under the box.
+ * The app's UploadFiles with compactAdd, as Bank Notes uses it for wire / bill payment receipts: one dashed box
+ * holding the stored receipts (extension circle + underlined name) and the new picks (extension circle, name, size,
+ * ×). While empty it says "Upload new files"; once there are files a round "+" after the pills adds more.
+ * The type / size hint sits under the box.
  */
 export function ReceiptPicker(props: { files: File[]; saved: string[]; disabled?: boolean; onChange: (files: File[]) => void; onError: (msg: string) => void }) {
   const id = useId()
@@ -127,15 +131,18 @@ export function ReceiptPicker(props: { files: File[]; saved: string[]; disabled?
         }}
       >
         {props.saved.map((k) => (
-          <span key={k} className="bn-uf-chip is-saved">
+          <span key={k} className="bn-uf-chip is-saved" title={savedName(k)}>
             <span className="bn-uf-ext">{ext(savedName(k))}</span>
             <span className="bn-uf-name">{savedName(k)}</span>
           </span>
         ))}
         {props.files.map((f) => (
-          <span key={f.name + f.size} className="bn-uf-chip">
+          <span key={f.name + f.size} className="bn-uf-chip" title={f.name}>
             <span className="bn-uf-ext">{ext(f.name)}</span>
-            <span className="bn-uf-name">{f.name}</span>
+            <span className="bn-uf-text">
+              <span className="bn-uf-name">{f.name}</span>
+              <span className="bn-uf-size">{fileSize(f.size)}</span>
+            </span>
             {!props.disabled && (
               <button
                 type="button"
@@ -147,15 +154,32 @@ export function ReceiptPicker(props: { files: File[]; saved: string[]; disabled?
                   props.onChange(props.files.filter((x) => x !== f))
                 }}
               >
-                <PiX size={14} />
+                <PiX size={16} />
               </button>
             )}
           </span>
         ))}
-        <span className="bn-uf-label">
-          <PiFileArrowUp size={24} aria-hidden />
-          {hasFiles ? "Upload new files" : "Upload files"}
-        </span>
+        {!hasFiles && (
+          <span className="bn-uf-label">
+            <PiFileArrowUp size={24} aria-hidden />
+            Upload new files
+          </span>
+        )}
+        {hasFiles && !props.disabled && (
+          <button
+            type="button"
+            className="bn-uf-add"
+            aria-label="Add another file"
+            onClick={(e) => {
+              // a button inside the label doesn't open the picker by itself
+              e.preventDefault()
+              e.stopPropagation()
+              input.current?.click()
+            }}
+          >
+            <PiPlus size={18} />
+          </button>
+        )}
         <input
           ref={input}
           id={id}

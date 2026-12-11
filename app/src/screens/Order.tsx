@@ -25,6 +25,8 @@ const TITLES: Record<StatusView, string> = {
 }
 
 const isReference = (name: string, label: string) => /reference|memo/i.test(`${name} ${label}`)
+/** A note in the instructions ("Attention: Your reference MUST appear…"): text to read, not a value to copy. */
+const isNoteRow = (name: string, label: string) => /attention|important|note\b|notice/i.test(`${name} ${label}`)
 const isCash = (m: PaymentMethod | null) => m === "CASH_PICKUP" || m === "CASH_DELIVERY"
 /** Receipts are for bank funding only (wire, EFT, bill payment), as in the app; never cash or E-Transfer. */
 const isWireOrBill = (m: PaymentMethod | null, label: string | null) =>
@@ -47,8 +49,10 @@ function boldEmail(text: string) {
 function ApiNoticeBox({ n }: { n: ApiNotice }) {
   if (n.Type === "Error") return <CancelNotice title={n.Title} aside={n.Subtitle} html={n.Description} />
   const tone = (n.Type || "Default").toLowerCase() as "info" | "warning" | "error" | "default"
+  // The back-end sends this one without an Icon; the app's card shows the exclamation mark before its title.
+  const icon = n.Icon ?? (n.Code === "OWN_ACCOUNT_ONLY" ? "WarningCircle" : null)
   return (
-    <Notice tone={tone} icon={n.Icon} image={n.Image} title={n.Title} aside={n.Subtitle}>
+    <Notice tone={tone} icon={icon} image={n.Image} title={n.Title} aside={n.Subtitle}>
       {n.Description ? <SafeHtml html={n.Description} /> : null}
     </Notice>
   )
@@ -97,7 +101,6 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
   // the guest's actions
   const [busy, setBusy] = useState<"" | "paid" | "unpaid" | "cancel" | "upload" | FileKind>("")
   const [actionErr, setActionErr] = useState("")
-  const [done, setDone] = useState("")
   const [cancelOpen, setCancelOpen] = useState(false)
   const [promptOpen, setPromptOpen] = useState(false)
   const [files, setFiles] = useState<File[]>([])
@@ -134,10 +137,10 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
   async function act(kind: NonNullable<typeof busy>, run: () => Promise<unknown>, ok = ""): Promise<boolean> {
     setBusy(kind)
     setActionErr("")
-    setDone("")
     try {
       await run()
-      if (ok) setDone(ok)
+      // success: the green toast (top right, gone after 5 s), not a card on the page
+      if (ok) setToast((t) => ({ message: ok, id: t.id + 1 }))
       await load()
       return true
     } catch (e) {
@@ -160,7 +163,7 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
         await api.uploadReceipts(refId, list)
         setFiles([])
       },
-      "File uploaded successfully. Your request is sent for approval.",
+      "File uploaded!",
     )
   }
 
@@ -316,12 +319,15 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
                 </div>
                 {d.PaymentInstructions.map((row) => {
                   const ref = isReference(row.Name, row.Label)
+                  // As the app's bank-notes instructions (showCopyButtons): every value can be copied, not only
+                  // the rows the API flags Copyable.
+                  const copyable = !!row.Value && (row.Copyable || !isNoteRow(row.Name, row.Label))
                   return (
                     <div key={row.Name} className={`bn-payfield${ref ? " is-ref" : ""}`}>
                       <small>{row.Label}</small>
                       <div className="bn-payvalue">
                         <b>{row.Value}</b>
-                        {row.Copyable && <CopyButton text={row.Value} label={`Copy ${row.Label}`} />}
+                        {copyable && <CopyButton text={row.Value} label={`Copy ${row.Label}`} />}
                       </div>
                       {ref && <small className="bn-note">This reference is needed to be included as part of the payment.</small>}
                     </div>
@@ -370,7 +376,6 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
       )}
 
       <Alert>{actionErr}</Alert>
-      {done && <Alert tone="info">{done}</Alert>}
 
       {tab === "updates" && (canCancel || showPaid) && (
         <div className="bn-order-actions">
@@ -553,38 +558,34 @@ function OrderDetails({ d, place }: { d: DetailsResponse; place: Place | null })
         <Cell k="Email address" v={r.Email} />
         <Cell k="Bank account" v={r.BankAccount} />
         <Cell k="Bank country" v={r.BankAccountCountry} />
-        <Cell k="Pickup timing" v={r.PickupTimingInstruction} wide />
+        <Cell k="Pickup timing" v={r.PickupTimingInstruction} />
       </GridCard>
 
       {loc && (
         <GridCard title="Location details">
+          {/* Two columns, as the design: "872 Route 13, Toronto, Canada • Hours & Map" | the branch's number */}
           <Cell
             k="Selected location"
-            wide
             v={
               <>
-                {loc.Label ?? loc.Value}
-                {loc.Address && (
-                  <small className="bn-cell-sub">
-                    {loc.Address}
-                    {place && (
-                      <>
-                        {" • "}
-                        <HoursMapLink place={place} />
-                      </>
-                    )}
-                  </small>
+                {loc.Address || loc.Label || loc.Value}
+                {place && (
+                  <>
+                    {" • "}
+                    <HoursMapLink place={place} />
+                  </>
                 )}
               </>
             }
           />
-          <Cell k="Contact number" v={phoneFromApi(loc.BranchContact)} />
+          <Cell k="Contact number" v={phoneFromApi(loc.BranchContact) || "—"} />
         </GridCard>
       )}
 
       {loc && (
-        <Notice tone="warning" icon="Warning" title="Bring a valid ID Card">
-          Please bring a valid government-issued photo ID with you when you visit the location.
+        <Notice tone="warning" icon="WarningCircle" title="Bring a valid ID Card" large>
+          Please make sure to bring a valid government issued ID with you to the branch. We need it for verification
+          purposes before completing your transaction.
         </Notice>
       )}
     </div>

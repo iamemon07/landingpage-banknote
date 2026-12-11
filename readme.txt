@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.6.1
+Stable tag: 0.6.8
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,35 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 0.6.8 =
+* Order page: the success toast's title is "Successfully" again; after a receipt upload its text is "File uploaded!".
+
+= 0.6.7 =
+* Order page: the success toast's title is "Success" (was "Successfully"), for both "File uploaded successfully." and "Order link copied!".
+
+= 0.6.6 =
+* Order page: a successful receipt upload shows the green success toast ("Successfully" / "File uploaded successfully.", top right, gone after 5 seconds) instead of the blue card under the upload box.
+
+= 0.6.5 =
+* Review & Submit: the cards are 40px narrower (632px, was 672px).
+* Review: the Interac logo in "This money must come from your account" lines up on the left with the E-Transfer logo above it (same for the notice on the order page).
+* Review: the Interac Request Email field shows the Interac logo instead of the envelope.
+* Review: the selected location's address and "Hours & Map" are 12px (was 14px), so they fit on one line.
+
+= 0.6.4 =
+* "Adjust the amount" popup stays open after a page reload until an amount is applied (it used to close, leaving the booking without a choice made).
+
+= 0.6.3 =
+* "Adjust the amount" popup: smaller radio buttons (22px, was 34px; 20px on phones), as in the design.
+
+= 0.6.2 =
+* Booking page: the Pay amount shows its currency flag, like Receive.
+* Order page: every payment instruction (beneficiary name and address, bank and trust address, reference) has a copy button, as in the app; "Attention" notes do not.
+* Notices follow the app's card: the "!" icon before the title ("This money must come from your account", "Info" notices) and the Interac logo as a large block on the left.
+* Receipt upload (popup and page): new files show name, size and ×, and a round "+" adds more, as the app's bank-notes upload.
+* Review: the E-Transfer paying method shows the Interac logo as its own rounded tile, with the design's title size.
+* Order Details: Location details in two columns (address • Hours & Map | contact number); "Bring a valid ID Card" with the "!" icon, larger type and the design's text.
 
 = 0.6.1 =
 * Order page: the "Order link copied!" toast is narrower (340px, was 388px) so it no longer covers the "Copy Order Link" button on common laptop widths.

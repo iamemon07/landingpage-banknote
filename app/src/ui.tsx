@@ -4,11 +4,9 @@ import {
   ChevronDown,
   Clock,
   Copy,
-  Info,
   Lightbulb,
   MapPin,
   Phone,
-  TriangleAlert,
   X,
 } from "lucide-react"
 import {
@@ -536,8 +534,9 @@ export function OrderSkeleton({ label }: { label: string }) {
 }
 
 /**
- * A notice box (the API's Notices, and the page's own notes). Icon "Lightbulb"/"Info"/"Warning" or Image
- * "InteracLogo" as the API sends them.
+ * A notice box (the API's Notices, and the page's own notes), as the app's BanknoteNoticeCard: an Image
+ * ("InteracLogo") is a large logo block on the left; the Icon sits before the title. Notices use the exclamation
+ * mark: "Info", "Warning" and "WarningCircle" all show it, "Lightbulb" a bulb, null / "None" nothing.
  */
 export function Notice(props: {
   tone?: "info" | "warning" | "error" | "default"
@@ -547,26 +546,36 @@ export function Notice(props: {
   aside?: ReactNode
   children?: ReactNode
   className?: string
+  /** the larger type of the Details tab's "Bring a valid ID Card" */
+  large?: boolean
 }) {
   const tone = props.tone ?? "info"
   const icon = String(props.icon ?? "").toLowerCase()
+  const size = props.large ? 28 : 24
   const glyph =
-    props.image && /interac/i.test(props.image) ? (
-      <img src={asset("media/interac.png")} alt="Interac" className="bn-notice-img" />
-    ) : icon === "lightbulb" ? (
-      <Lightbulb size={20} />
-    ) : icon === "info" ? (
-      <Info size={20} />
-    ) : icon === "warning" ? (
-      <TriangleAlert size={20} />
-    ) : null
+    !icon || icon === "none" || icon === "hide" ? null : icon === "lightbulb" ? (
+      <Lightbulb size={size - 4} aria-hidden />
+    ) : (
+      <PiWarningCircle size={size} aria-hidden />
+    )
+  const logo = props.image && /interac/i.test(props.image)
+  const hasHead = !!(props.title || props.aside)
   return (
-    <div className={cx("bn-notice", `bn-notice-${tone}`, glyph && "has-glyph", props.className)}>
-      {glyph && <span className="bn-notice-glyph">{glyph}</span>}
+    <div className={cx("bn-notice", `bn-notice-${tone}`, logo && "has-logo", !hasHead && glyph && "has-glyph", props.large && "is-large", props.className)}>
+      {logo && (
+        <span className="bn-notice-logo">
+          <img src={asset("media/interac.png")} alt="Interac" />
+        </span>
+      )}
+      {/* no title: the icon stays on the left of the text */}
+      {!hasHead && glyph && <span className="bn-notice-glyph">{glyph}</span>}
       <div className="bn-notice-main">
-        {(props.title || props.aside) && (
+        {hasHead && (
           <div className="bn-notice-head">
-            {props.title && <b>{props.title}</b>}
+            <span className="bn-notice-title">
+              {glyph && <span className="bn-notice-ico">{glyph}</span>}
+              {props.title && <b>{props.title}</b>}
+            </span>
             {props.aside && <b className="bn-notice-sub">{props.aside}</b>}
           </div>
         )}

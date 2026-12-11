@@ -169,6 +169,8 @@ body.bn-locked { overflow: hidden; }
 .bn-input.is-disabled .bn-ph { opacity: .5; }
 .bn-star { color: #e23a4a; white-space: pre; }
 .bn-ico { display: grid; place-items: center; color: #3a3a3a; flex: none; }
+/* the Interac logo as a field icon (Review's Interac email) */
+.bn-ico .bn-ico-interac { display: block; width: 20px; height: 20px; object-fit: contain; border-radius: 3px; }
 .bn-chev { flex: none; color: #3a3a3a; }
 .bn-select-value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* phone: the country-code pill (react-select; its styles are in ui.tsx, after the app's DynamicPhoneNumber) */
@@ -257,7 +259,7 @@ body.bn-locked { overflow: hidden; }
 
 /* review */
 .bn-review-page .bn-head { align-items: center; }
-.bn-review { max-width: 672px; margin: 0 auto; display: grid; gap: 20px; }
+.bn-review { max-width: 632px; margin: 0 auto; display: grid; gap: 20px; }
 .bn-review-title { font-size: 24px; color: #141414; }
 .bn-review-sub { margin: -16px 0 0; font-size: 14px; color: #4c4c4c; }
 /* review cards — the app's renderReviewStep classes */
@@ -289,8 +291,10 @@ body.bn-locked { overflow: hidden; }
 .bn-rv-paymain { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .bn-rv-payico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: #c4a15a; flex: none; overflow: hidden; }
 .bn-rv-payico .bn-interac { width: 40px; height: 40px; object-fit: contain; }
+.bn-rv-paylogo { display: block; flex: none; width: 48px; height: 48px; }
+.bn-rv-paylogo .bn-interac { display: block; width: 48px; height: 48px; object-fit: contain; border-radius: 6px; }
 .bn-rv-paytext { display: grid; gap: 4px; min-width: 0; }
-.bn-rv-paytext > b { font-size: 16px; line-height: 1.25; font-weight: 600; color: #6b5420; }
+.bn-rv-paytext > b { font-size: 18px; line-height: 26px; font-weight: 600; color: #4d3b00; }
 .bn-rv-paytext small { font-size: 14px; line-height: 20px; color: #8a6a2f; }
 .bn-rv-paytext small b, .bn-rv-paytext small strong { font-weight: 600; color: inherit; }
 .bn-rv-paytext small a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
@@ -298,9 +302,9 @@ body.bn-locked { overflow: hidden; }
 .bn-rv-locbox { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 16px; border-radius: 16px; background: #f3f3f3; }
 .bn-rv-loctext { display: grid; gap: 4px; min-width: 0; }
 .bn-rv-loctext > b { font-size: 18px; line-height: 1.25; font-weight: 700; color: #141414; }
-.bn-rv-loctext small { font-size: 14px; color: #8a8a8a; overflow-wrap: anywhere; }
+.bn-rv-loctext small { font-size: 12px; line-height: 18px; color: #8a8a8a; overflow-wrap: anywhere; }
 .bn-rv-dot { margin: 0 4px; }
-.bn .bn-rv-maplink { font-size: 14px; font-weight: 500; text-decoration: none; }
+.bn .bn-rv-maplink { font-size: 12px; font-weight: 500; text-decoration: none; }
 /* Change pills */
 .bn-rv-change { flex: none; align-self: center; height: 36px; padding: 0 16px; border-radius: 999px; border: 1px solid #e4e4e4; background: #dedede; color: #141414 !important; font-size: 14px; font-weight: 500; line-height: 1; cursor: pointer; }
 .bn-rv-change-gold { border: 0; background: #ffeed0; }
@@ -334,11 +338,14 @@ body.bn-locked { overflow: hidden; }
 .bn-payfield.is-ref b { color: #e8a300; }
 .bn-note { font-size: 11px; color: var(--bn-muted); }
 .bn-copy { border: 0; background: none; padding: 2px; cursor: pointer; color: #3a3a3a; flex: none; display: grid; place-items: center; }
-.bn-notice { border-radius: 14px; padding: 16px 20px; display: grid; gap: 6px; }
-.bn-notice-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
-.bn-notice-head b { font-size: 16px; font-weight: 600; }
-.bn-notice-sub { font-size: 18px !important; text-align: right; }
-.bn-notice-body { font-size: 13px; }
+.bn-notice { border-radius: 16px; padding: 20px 24px; display: grid; gap: 12px; }
+.bn-notice-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.bn-notice-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bn-notice-ico { display: grid; place-items: center; flex: none; }
+.bn-notice-head b { font-size: 16px; line-height: 24px; font-weight: 600; }
+.bn-notice-sub { flex: none; font-size: 18px !important; line-height: 28px !important; text-align: right; }
+.bn-notice-body { font-size: 13px; line-height: 20px; }
+.bn-notice-body b, .bn-notice-body strong { font-weight: 600; }
 .bn-notice-body p { margin: 0; }
 .bn-notice-info { background: var(--bn-blue-bg); color: var(--bn-blue); }
 .bn-notice-warning { background: var(--bn-warn-bg); color: var(--bn-warn-ink); }
@@ -356,11 +363,26 @@ body.bn-locked { overflow: hidden; }
 @media (max-width: 480px) { .bn-cancelpay-actions .bn-btn { flex: 1; } .bn-cancelpay-terms { width: 100%; text-align: center; } }
 
 /* ── notices with an icon / Interac logo ── */
-.bn-notice.has-glyph { grid-template-columns: auto 1fr; align-items: start; column-gap: 14px; }
-.bn-notice-glyph { display: grid; place-items: center; padding-top: 1px; }
-.bn-notice-img { width: 44px; height: 44px; object-fit: contain; border-radius: 8px; background: #fff; }
-.bn-notice-main { display: grid; gap: 6px; min-width: 0; }
-.bn-notice-info .bn-notice-body { color: #23415c; }
+.bn-notice.has-glyph { grid-template-columns: auto 1fr; align-items: center; column-gap: 16px; }
+/* with the Interac logo: a flex row, the logo flush left in line with the paying-method card above (its 16px padding + 1px border) */
+.bn-notice.has-logo { display: flex; align-items: center; gap: 16px; padding-left: 17px; }
+.bn-notice.has-logo > .bn-notice-main { flex: 1; }
+.bn-notice-glyph { display: grid; place-items: center; align-self: start; padding-top: 1px; }
+/* the Interac logo: a block on the left of the text (the app's h-20 w-24 box) */
+.bn-notice-logo { display: flex; align-items: center; justify-content: flex-start; flex: none; }
+.bn-notice-logo img { max-width: 80px; max-height: 80px; object-fit: contain; border-radius: 10px; }
+.bn-notice-main { display: grid; gap: 12px; min-width: 0; }
+.bn-notice-info .bn-notice-body { color: var(--bn-blue); }
+/* "Bring a valid ID Card" on the Details tab */
+.bn-notice.is-large { padding: 20px 16px 24px; gap: 8px; }
+.bn-notice.is-large .bn-notice-main { gap: 8px; }
+.bn-notice.is-large .bn-notice-title { gap: 12px; }
+.bn-notice.is-large .bn-notice-head b { font-size: 20px; line-height: 28px; }
+.bn-notice.is-large .bn-notice-body { font-size: 16px; line-height: 24px; }
+@media (max-width: 560px) {
+  .bn-notice.has-logo { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .bn-notice-logo img { max-width: 64px; max-height: 64px; }
+}
 
 /* ── order Details tab: confirmation number and grid cards ── */
 .bn-confirm { display: grid; gap: 4px; }
@@ -371,6 +393,12 @@ body.bn-locked { overflow: hidden; }
 .bn-gcard h3 { margin: 0; background: #f4f4f4; padding: 12px 22px; font-size: 15px; font-weight: 500; color: #4b4b4b; }
 .bn-gcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; padding: 20px 22px 22px; }
 .bn-payfield.is-wide { grid-column: 1 / -1; }
+.bn-gcard h3 { border-bottom: 1px solid var(--bn-line); }
+.bn-gcard .bn-payfield { gap: 4px; }
+.bn-gcard .bn-payfield > small { font-size: 13px; line-height: 20px; }
+.bn-gcard .bn-payfield > b { font-size: 15px; line-height: 22px; color: #141414; }
+.bn-gcard .bn-payfield > b.bn-big { font-size: 18px; }
+.bn-gcard .bn-payfield .bn-maplink { font-size: inherit; font-weight: inherit; line-height: inherit; white-space: normal; }
 .bn-cell-sub { display: block; font-size: 12px; font-weight: 400; color: var(--bn-muted); margin-top: 2px; }
 .bn-cell-sub a { color: var(--bn-blue); }
 
@@ -464,12 +492,17 @@ body.bn-locked { overflow: hidden; }
 .bn-uf-zone.is-disabled { border-color: #f3f4f6; cursor: default; }
 .bn-uf-zone input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .bn-uf-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 8px 12px 8px 8px; border-radius: 999px; background: #f3f4f6; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+.bn-uf-chip.is-saved { padding-right: 8px; }
 .bn-uf-ext { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #d1d5db; color: #141414; font-size: 8px; line-height: 1; font-weight: 500; }
-.bn-uf-name { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: #141414; text-decoration: underline; }
-.bn .bn-uf-remove { display: grid; place-items: center; width: 20px; height: 20px; margin-left: 4px; padding: 0; border: 0; background: transparent; color: #6b7280; cursor: pointer; }
+.bn-uf-text { display: flex; flex-direction: column; min-width: 0; max-width: 128px; }
+.bn-uf-name { max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: #141414; }
+.bn-uf-chip.is-saved .bn-uf-name { padding-right: 4px; text-decoration: underline; }
+.bn-uf-size { font-size: 10px; line-height: 16px; color: #6b7280; }
+.bn .bn-uf-add { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #e8e8e8; color: #4c4c4c; cursor: pointer; }
+.bn .bn-uf-add:hover { background: #dedede; }
+.bn .bn-uf-remove { display: grid; place-items: center; flex: none; width: 20px; height: 20px; margin-left: 4px; padding: 0; border: 0; background: transparent; color: #6b7280; cursor: pointer; }
 .bn .bn-uf-remove:hover { color: #ef4444; }
 .bn-uf-label { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; font-size: 16px; line-height: 24px; color: #a5a7a6; }
-.bn-uf-zone.has-files .bn-uf-label { width: auto; margin-left: 16px; }
 .bn-uf-hint { display: flex; align-items: center; gap: 4px; margin: 2px 8px 0; font-size: 10px; line-height: 16px; color: #6b7280; }
 .bn-uf-hint svg { flex: none; }
 
@@ -503,11 +536,12 @@ body.bn-locked { overflow: hidden; }
 .bn .bn-adj-x:hover { background: #f1f1f1; }
 .bn-adj-text { margin: 0; font-size: 17px; line-height: 26px; color: #4c4c4c; }
 .bn-adj-list { display: grid; gap: 20px; margin-top: 4px; }
-.bn .bn-adj-opt { display: flex; align-items: center; gap: 20px; width: 100%; padding: 20px 18px; border: 1px solid #e3e3e3; border-radius: 16px; background: #fff; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.bn .bn-adj-opt { display: flex; align-items: center; gap: 16px; width: 100%; padding: 20px 18px; border: 1px solid #e3e3e3; border-radius: 16px; background: #fff; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
 .bn .bn-adj-opt:hover { border-color: #c9c9c9; }
 .bn .bn-adj-opt.is-selected { padding: 19px 17px; border: 2px solid var(--bn-dark); background: #eaf4f1; }
-.bn-adj-radio { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #141414; }
-.is-selected > .bn-adj-radio::after { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--bn-dark); }
+.bn-adj-radio { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #141414; }
+.is-selected > .bn-adj-radio { border-color: var(--bn-dark); }
+.is-selected > .bn-adj-radio::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--bn-dark); }
 .bn-adj-rows { display: grid; gap: 14px; flex: 1; min-width: 0; }
 .bn-adj-rows > span { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .bn-adj-rows em { font-style: normal; font-size: 17px; color: #777a79; }
@@ -519,7 +553,7 @@ body.bn-locked { overflow: hidden; }
   .bn-adj-head h2 { font-size: 22px; line-height: 30px; }
   .bn-adj-text, .bn-adj-rows em, .bn-adj-rows b { font-size: 15px; }
   .bn .bn-adj-opt { gap: 12px; padding: 14px 12px; } .bn .bn-adj-opt.is-selected { padding: 13px 11px; }
-  .bn-adj-radio { width: 26px; height: 26px; } .is-selected > .bn-adj-radio::after { width: 14px; height: 14px; }
+  .bn-adj-radio { width: 20px; height: 20px; } .is-selected > .bn-adj-radio::after { width: 10px; height: 10px; }
   .bn-adj-actions .bn-btn { flex: 1; padding: 0 16px; font-size: 16px; }
 }
 @media (max-width: 560px) {

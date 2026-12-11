@@ -14,7 +14,8 @@ export function Summary({ booking, rate, pay, get }: { booking: CreateResponse; 
           <span className="bn-label">
             <ArrowUpRight size={16} /> Pay
           </span>
-          <b>
+          <b className="bn-with-flag">
+            <Flag currency={from} />
             {from} {money(pay)}
           </b>
         </div>

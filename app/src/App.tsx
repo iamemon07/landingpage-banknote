@@ -62,15 +62,20 @@ export function App() {
   const [step, setStep] = useState<"details" | "review">("details")
   // the whole-note popup: "required" once right after the rate is locked (a choice must be made); "review" from
   // Review's "Adjust the amount again" (closes freely, keeping the choice already made, as in 0.5.2)
-  const [adjust, setAdjust] = useState<"required" | "review" | null>(null)
+  // Restored on a reload: a popup that was open (and still has amounts to pick from) opens again.
+  const [adjust, setAdjust] = useState<"required" | "review" | null>(() => {
+    if (handover.kind === "order" || handover.lock) return null
+    const saved = loadFlow()
+    return saved?.adjust && alignmentChoices(saved.booking) ? saved.adjust : null
+  })
   const [cancelAsk, setCancelAsk] = useState(false)
   const [expired, setExpired] = useState(false)
   const [focusPaying, setFocusPaying] = useState(false)
 
   // keep the booking and the form for a reload in this tab
   useEffect(() => {
-    if (flow) saveFlow({ booking: flow.booking, rate: flow.rate, customer: flow.customer, choices: flow.choices, agreed: flow.agreed })
-  }, [flow])
+    if (flow) saveFlow({ booking: flow.booking, rate: flow.rate, customer: flow.customer, choices: flow.choices, agreed: flow.agreed, adjust })
+  }, [flow, adjust])
 
   // Back/forward between Details and Review
   useEffect(() => {
@@ -84,6 +89,7 @@ export function App() {
     dropFlow()
     setFlow(null)
     setExpired(false)
+    setAdjust(null)
     setStep("details")
   }
   const leave = () => {
@@ -209,7 +215,7 @@ export function App() {
           markLocked()
           setFlow(startFlow(booking, rate))
           setStep("details")
-          // not on a reload: a restored booking already had its chance (as the app)
+          // kept with the booking, so a reload before a choice is made shows the popup again
           if (alignmentChoices(booking)) setAdjust("required")
         }}
       />
