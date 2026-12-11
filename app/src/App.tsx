@@ -48,6 +48,7 @@ function startFlow(booking: CreateResponse, rate: string): Flow {
 export function App() {
   const handover = readHandover()
   const [orderRef, setOrderRef] = useState(handover.kind === "order" ? handover.ref : "")
+  const [justSubmitted, setJustSubmitted] = useState(false) // the order page then offers "Copy the order link" once
   const [flow, setFlow] = useState<Flow | null>(() => {
     if (handover.kind === "order") return null
     // a fresh "Lock Rate & Proceed" from the calculator always books anew (lock=1 is removed once booked)
@@ -185,7 +186,9 @@ export function App() {
       <Page>
         <Order
           refId={orderRef}
+          justSubmitted={justSubmitted}
           onNew={() => {
+            setJustSubmitted(false)
             setOrderRef("")
             const url = new URL(window.location.href)
             url.search = ""
@@ -260,6 +263,7 @@ export function App() {
           onSubmitted={(ref) => {
             dropFlow()
             goToOrder(ref)
+            setJustSubmitted(true)
             setOrderRef(ref)
           }}
         />

@@ -49,10 +49,11 @@ body.bn-locked { overflow: hidden; }
 .bn-btn-dark:hover:not(:disabled) { background: #063b2c; }
 .bn-btn-yellow { background: var(--bn-yellow); color: var(--bn-ink); }
 .bn-btn-yellow:hover:not(:disabled) { background: #ffd23a; }
-.bn-btn-outline { background: #fff; border-color: var(--bn-line); color: var(--bn-dark); }
+.bn-btn-outline { background: transparent; border-color: var(--bn-line); color: var(--bn-dark); } /* outlined: the page or card shows through */
 .bn a.bn-btn-outline { color: var(--bn-dark); }
-.bn-btn-outline:hover:not(:disabled) { border-color: #cfcfcf; }
-.bn-btn-danger { background: #fff; border-color: var(--bn-err); color: var(--bn-err); }
+.bn-btn-outline:hover:not(:disabled) { border-color: #cfcfcf; background: rgba(0, 0, 0, .03); }
+.bn-btn-danger { background: transparent; border-color: var(--bn-err); color: var(--bn-err); }
+.bn-btn-danger:hover:not(:disabled) { background: rgba(0, 0, 0, .03); }
 .bn-btn-red { background: #ef4444; color: #f8fafc; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
 .bn-btn-red:hover:not(:disabled) { background: rgba(239, 68, 68, .9); }
 .bn-btn-soft { background: #e6e6e6; color: var(--bn-ink); }
@@ -123,7 +124,7 @@ body.bn-locked { overflow: hidden; }
 .bn-timer span { font-size: 13px; margin-left: 28px; }
 
 /* ── booking page layout ── */
-.bn-cols { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+.bn-cols { display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 1fr); gap: clamp(32px, 6vw, 88px); align-items: start; }
 .bn-form { display: grid; gap: 16px; }
 .bn-hero { margin: 0; position: sticky; top: 24px; }
 .bn-hero img { display: block; width: 100%; aspect-ratio: 600 / 700; object-fit: cover; border-radius: 32px; transition: opacity .25s; }
@@ -274,7 +275,8 @@ body.bn-locked { overflow: hidden; }
 .bn-rv-adjust:hover, .bn-rv-maplink:hover { text-decoration: underline; }
 .bn-rv-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; }
 .bn-rv-row.is-compact { padding: 6px 0; }
-.bn-rv-title + .bn-rv-row.is-compact { padding-top: 16px; }
+.bn-rv-title + .bn-rv-row.is-compact, .bn-rv-recv-email + .bn-rv-row.is-compact { padding-top: 16px; }
+.bn-rv-recv-email { padding-bottom: 4px; }
 .bn-rv-row.is-bordered { border-bottom: 1px solid #f2f2f2; }
 .bn-rv-row > span:first-child { font-size: 14px; color: #8a8a8a; flex: none; }
 .bn-rv-row > span:last-child { min-width: 0; text-align: right; font-size: 16px; font-weight: 500; color: #141414; }
@@ -293,7 +295,7 @@ body.bn-locked { overflow: hidden; }
 .bn-rv-paytext small b, .bn-rv-paytext small strong { font-weight: 600; color: inherit; }
 .bn-rv-paytext small a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 /* selected location: grey box */
-.bn-rv-locbox { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border-radius: 16px; background: #f3f3f3; }
+.bn-rv-locbox { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 16px; border-radius: 16px; background: #f3f3f3; }
 .bn-rv-loctext { display: grid; gap: 4px; min-width: 0; }
 .bn-rv-loctext > b { font-size: 18px; line-height: 1.25; font-weight: 700; color: #141414; }
 .bn-rv-loctext small { font-size: 14px; color: #8a8a8a; overflow-wrap: anywhere; }
@@ -311,7 +313,8 @@ body.bn-locked { overflow: hidden; }
 .bn-order { max-width: 640px; margin: 0 auto; display: grid; gap: 20px; }
 .bn-order-top { display: flex; align-items: center; gap: 16px; }
 .bn-order-top h1 { font-size: 24px; flex: 1; }
-.bn-round { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bn-line); background: #fff; display: grid; place-items: center; color: var(--bn-ink) !important; }
+.bn-round { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bn-line); background: transparent; display: grid; place-items: center; color: var(--bn-ink) !important; }
+.bn-round:hover { border-color: #cfcfcf; background: rgba(0, 0, 0, .03); }
 .bn-thanks { display: grid; justify-items: center; gap: 12px; text-align: center; margin-top: 8px; }
 .bn-thanks h2 { font-size: 26px; }
 .bn-tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--bn-line); }
@@ -528,3 +531,25 @@ body.bn-locked { overflow: hidden; }
 /* Timeline: "Hours & Map" sits right after the step title, before the date (design). */
 .bn-tl-title { min-width: 0; }
 .bn-tl-title .bn-maplink { font-size: 14px; font-weight: 400; vertical-align: baseline; }
+
+/* "Copy the order link": once, right after Submit Booking (design: left-aligned, two equal buttons) */
+.bn-linkask-title { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 600; color: #141414; }
+.bn-linkask-text { margin: 16px 0 28px; font-size: 18px; line-height: 1.4; color: #6b6b6b; }
+.bn-linkask-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bn-linkask-actions .bn-btn { min-height: 54px; padding: 0 16px; font-weight: 500; }
+@media (max-width: 480px) {
+  .bn-linkask-title { font-size: 24px; }
+  .bn-linkask-text { font-size: 16px; margin: 12px 0 20px; }
+  .bn-linkask-actions { grid-template-columns: 1fr; }
+}
+
+/* Toast: the app's success toast (dark green, top right, title + text, ✕), above popups */
+.bn-toast-viewport { position: fixed; top: 0; right: 0; z-index: 11000; width: 100%; max-width: 420px; padding: 16px; pointer-events: none; }
+.bn-toast { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 24px 16px 16px; border: 1px solid #e2e8f0; border-radius: 6px; background: #00261d; color: #fff; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1); pointer-events: auto; animation: bn-toast-in .25s ease-out; }
+.bn-toast-text { display: grid; gap: 4px; min-width: 0; }
+.bn-toast-title { font-size: 14px; line-height: 20px; font-weight: 600; }
+.bn-toast-desc { font-size: 14px; line-height: 20px; opacity: .9; overflow-wrap: anywhere; }
+.bn .bn-toast-x { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; padding: 4px; border: 0; border-radius: 6px; background: transparent; color: #fff; cursor: pointer; opacity: .8; }
+.bn .bn-toast-x:hover { opacity: 1; }
+@keyframes bn-toast-in { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bn-toast { animation: none; } }

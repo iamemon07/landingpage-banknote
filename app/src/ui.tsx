@@ -358,6 +358,34 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
   )
 }
 
+/**
+ * The app's success toast (Front-end components/ui/toast.tsx, default variant): top right, dark green, a title and a
+ * line of text, a ✕, gone after 5 seconds. `id` changes on every show, so showing it again restarts the timer.
+ */
+export function Toast(props: { title: string; message: string; id: number; onDone: () => void; ms?: number }) {
+  const { title, message, id, onDone, ms = 5000 } = props
+  useEffect(() => {
+    if (!message) return
+    const t = setTimeout(onDone, ms)
+    return () => clearTimeout(t)
+  }, [message, id, ms, onDone])
+  if (!message) return null
+  return createPortal(
+    <div className="bn-toast-viewport">
+      <div className="bn-toast" role="status" aria-live="polite" key={id}>
+        <div className="bn-toast-text">
+          {title && <div className="bn-toast-title">{title}</div>}
+          <div className="bn-toast-desc">{message}</div>
+        </div>
+        <button type="button" className="bn-toast-x" onClick={onDone} aria-label="Close">
+          <X size={20} />
+        </button>
+      </div>
+    </div>,
+    modalLayer(),
+  )
+}
+
 export function Alert({ children, tone = "error" }: { children: ReactNode; tone?: "error" | "info" }) {
   if (!children) return null
   return (

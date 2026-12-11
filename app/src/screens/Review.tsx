@@ -97,6 +97,23 @@ export function Review(p: Props) {
     }
   }
 
+
+  // The Interac email field, shown in Receiver details.
+  const interacEmail = (
+    <TextInput
+      name={INTERAC_EMAIL}
+      label={buying ? "Interac Request Email" : "Interac Email"}
+      required
+      type="email"
+      autoComplete="email"
+      maxLength={100}
+      icon={<Mail size={18} />}
+      value={guestValue(INTERAC_EMAIL, ch, c)}
+      onChange={(v) => setField(INTERAC_EMAIL, v)}
+      error={showErr(INTERAC_EMAIL)}
+    />
+  )
+
   return (
     <div className="bn-review-page">
       <div className="bn-head">
@@ -165,55 +182,18 @@ export function Review(p: Props) {
                 </button>
               </div>
 
-              {account === "interac" && (
-                <>
-                  <TextInput
-                    name={INTERAC_EMAIL}
-                    label={buying ? "Interac Request Email" : "Interac Email"}
-                    required
-                    type="email"
-                    autoComplete="email"
-                    maxLength={100}
-                    icon={<Mail size={18} />}
-                    value={guestValue(INTERAC_EMAIL, ch, c)}
-                    onChange={(v) => setField(INTERAC_EMAIL, v)}
-                    error={showErr(INTERAC_EMAIL)}
-                  />
-                  {buying && (
-                    <Notice image="InteracLogo" title="This money must come from your account">
-                      Only pay from an account in your name. We reject payments from anyone else, even family or friends.
-                      We will send the payment request to this email.
-                    </Notice>
-                  )}
-                </>
+              {account === "interac" && buying && (
+                <Notice image="InteracLogo" title="This money must come from your account">
+                  Only pay from an account in your name. We reject payments from anyone else, even family or friends.
+                  We will send the payment request to this email.
+                </Notice>
               )}
 
               {account === "bank" && (
-                <>
-                  <div className="bn-grid-2 bn-rv-grid">
-                    <TextInput label="First Name" required value={c.firstName} onChange={() => undefined} disabled />
-                    <TextInput label="Last Name" required value={c.lastName} onChange={() => undefined} disabled />
-                    <TextInput label="Currency" required value={BANK_FIXED.Currency} onChange={() => undefined} disabled />
-                    <TextInput label="Country" required value={BANK_FIXED.Country} onChange={() => undefined} disabled />
-                    {BANK_INPUTS.map((f) => (
-                      <TextInput
-                        key={f.name}
-                        name={f.name}
-                        label={f.label}
-                        required
-                        inputMode={f.digits ? "numeric" : undefined}
-                        maxLength={f.max}
-                        value={ch.fieldValues[f.name] ?? ""}
-                        onChange={(v) => setField(f.name, f.digits ? v.replace(/\D/g, "") : v)}
-                        error={showErr(f.name)}
-                      />
-                    ))}
-                  </div>
-                  <Notice icon="Info">
-                    We make the payment only to a bank account under your name. Payments to anyone else's account, even
-                    family or friends, will be rejected.
-                  </Notice>
-                </>
+                <Notice icon="Info" title="We make the payment only to a bank account under your name">
+                  Make sure the local bank account details belong to you. We will not proceed the payment to anyone
+                  else, even family or friends.
+                </Notice>
               )}
             </div>
           </section>
@@ -221,6 +201,31 @@ export function Review(p: Props) {
 
         <section className="bn-rv-card">
           <h3 className="bn-rv-title">Receiver details</h3>
+          {/* the account the money goes through (new design): Interac email or the bank account, above the contact rows */}
+          {account === "interac" && <div className="bn-rv-body bn-rv-recv-email">{interacEmail}</div>}
+          {account === "bank" && (
+            <div className="bn-rv-body bn-rv-recv-email">
+              <div className="bn-grid-2 bn-rv-grid">
+                <TextInput label="First Name" required value={c.firstName} onChange={() => undefined} disabled />
+                <TextInput label="Last Name" required value={c.lastName} onChange={() => undefined} disabled />
+                <TextInput label="Currency" required value={BANK_FIXED.Currency} onChange={() => undefined} disabled />
+                <TextInput label="Country" required value={BANK_FIXED.Country} onChange={() => undefined} disabled />
+                {BANK_INPUTS.map((f) => (
+                  <TextInput
+                    key={f.name}
+                    name={f.name}
+                    label={f.label}
+                    required
+                    inputMode={f.digits ? "numeric" : undefined}
+                    maxLength={f.max}
+                    value={ch.fieldValues[f.name] ?? ""}
+                    onChange={(v) => setField(f.name, f.digits ? v.replace(/\D/g, "") : v)}
+                    error={showErr(f.name)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
           <Row label="Receiver's name" emphasize compact bordered={false}>
             {c.firstName} {c.lastName}
           </Row>

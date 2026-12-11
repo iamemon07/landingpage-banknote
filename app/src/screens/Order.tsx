@@ -11,7 +11,7 @@ import { phoneFromApi } from "../lib/phone"
 import { placeFromDetails, type Place } from "../lib/places"
 import { orderUrl } from "../lib/handover"
 import { SafeHtml } from "../lib/text"
-import { Alert, Btn, copyText, CopyButton, HoursMapLink, Notice, OrderSkeleton } from "../ui"
+import { Alert, Btn, copyText, CopyButton, HoursMapLink, Modal, Notice, OrderSkeleton, Toast } from "../ui"
 import { CancelPaymentModal, markedPaidText, ReceiptPicker, ReceiptPromptModal } from "./OrderActions"
 
 const TITLES: Record<StatusView, string> = {
@@ -84,12 +84,16 @@ function expiryTime(iso: string | null | undefined): string {
   return `${month} ${d.getDate()} ${d.getFullYear()} | ${time}`
 }
 
-export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
+/** justSubmitted: arriving straight from "Submit Booking" — offer the order link once (not on a reload or the emailed link). */
+export function Order({ refId, onNew, justSubmitted = false }: { refId: string; onNew: () => void; justSubmitted?: boolean }) {
   const [d, setD] = useState<DetailsResponse | null>(null)
   const [t, setT] = useState<TrackingResponse | null>(null)
   const [err, setErr] = useState("")
   const [tab, setTab] = useState<"updates" | "details">("updates")
   const [copied, setCopied] = useState<"" | "ok" | "fail">("")
+  const [toast, setToast] = useState({ message: "", id: 0 })
+  const hideToast = useCallback(() => setToast((t) => ({ ...t, message: "" })), [])
+  const [linkAsk, setLinkAsk] = useState(justSubmitted)
   // the guest's actions
   const [busy, setBusy] = useState<"" | "paid" | "unpaid" | "cancel" | "upload" | FileKind>("")
   const [actionErr, setActionErr] = useState("")
@@ -115,10 +119,15 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
     void load()
   }, [load])
 
+  // Copy Order Link (top button or the popup): a toast says it worked; if the browser blocks copying, the link is
+  // shown on the page to copy by hand.
   const copyLink = () =>
     void copyText(orderUrl(refId)).then((ok) => {
       setCopied(ok ? "ok" : "fail")
-      setTimeout(() => setCopied(""), 2000)
+      if (ok) {
+        setToast((t) => ({ message: "Order link copied!", id: t.id + 1 }))
+        setTimeout(() => setCopied(""), 2000)
+      }
     })
 
   /** Runs one action, then reloads the booking so every part of the page follows the new state. */
@@ -231,7 +240,7 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
         </a>
         <h1>Book foreign bank notes</h1>
         <Btn size="sm" onClick={copyLink} title={orderUrl(refId)}>
-          <Link2 size={16} /> {copied === "ok" ? "Link copied" : copied === "fail" ? "Copy failed" : "Copy Order Link"}
+          <Link2 size={16} /> {copied === "fail" ? "Copy failed" : "Copy Order Link"}
         </Btn>
       </div>
       {copied === "fail" && (
@@ -383,6 +392,31 @@ export function Order({ refId, onNew }: { refId: string; onNew: () => void }) {
           )}
         </div>
       )}
+
+      {/* "Copy the order link", once after submitting. Copy copies and closes (the top button then says "Link copied");
+          "No need, Thanks", Escape or a click outside just close it. */}
+      <Modal open={linkAsk && !!d} onClose={() => setLinkAsk(false)} label="Copy the order link" size="md">
+        <h2 className="bn-linkask-title">Copy the order link</h2>
+        <p className="bn-linkask-text">
+          We’ve emailed your payment instructions. When you’re ready to pay, check your inbox or copy your order link to
+          quickly return to this page.
+        </p>
+        <div className="bn-linkask-actions">
+          <Btn variant="outline" onClick={() => setLinkAsk(false)}>
+            No need, Thanks
+          </Btn>
+          <Btn
+            onClick={() => {
+              copyLink()
+              setLinkAsk(false)
+            }}
+          >
+            Copy Order Link
+          </Btn>
+        </div>
+      </Modal>
+
+      <Toast title="Successfully" message={toast.message} id={toast.id} onDone={hideToast} />
 
       <CancelPaymentModal
         open={cancelOpen}

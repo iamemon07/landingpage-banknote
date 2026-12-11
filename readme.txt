@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.5.3
+Stable tag: 0.6.0
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -18,7 +18,19 @@ Book foreign bank notes from the website without an account, connected to the Re
 
 == Changelog ==
 
-= 0.5.3 =
+= 0.6.0 =
+* Order page: the round back arrow next to "Book foreign bank notes" is outlined too, with no white fill.
+
+= 0.5.5 =
+* Order page: copying the order link (the top "Copy Order Link" button or the popup) shows the app's green success toast at the top right ("Successfully" / "Order link copied!", ✕ to close, gone after 5 seconds). If the browser blocks copying, the link is shown on the page to copy by hand, as before.
+* Outlined buttons have no white fill, as in the design: the page background shows through (Details "Cancel", Review "Back", Order page "Cancel Payment" and "I'll Pay Later", and the rest). In popups and on white cards they look the same as before.
+
+= 0.5.4 =
+* Review & Submit, bank account: the blue notice matches the design (title "We make the payment only to a bank account under your name", then "Make sure the local bank account details belong to you…").
+* Review & Submit: the account fields moved to the top of "Receiver details" (new design): the Interac email (paying or receiving by e-Transfer) and the bank account (First/Last Name, Currency, Country, Bank Name, Account, Institution and Transit Numbers). Same values and checks. The method box and its blue notice stay in the Paying / Receiving method card.
+* Order page: right after "Submit Booking", a "Copy the order link" popup. "Copy Order Link" copies the link and closes it; "No need, Thanks", Escape or a click outside close it. It does not show again on a reload or when the order is opened from the email.
+* Review & Submit, Selected location: more space (28px, was 16px) between the address and the Change button. "Hours & Map" stays whole and moves to the next line when it no longer fits.
+* Booking pages: the form column is a little narrower (up to 600px, was 620px) and the gap to the image wider, closer to the design. Labels such as "Phone Number *" still fit.
 * Adjust the amount, when it opens right after the rate is locked: a choice is now required. The ✕ is gone and Escape or a click outside no longer closes it. Cancel asks "Cancel Booking?": "Leave and Cancel" goes back to the page the customer came from (the calculator), "Close" returns to the popup. Reopened from Review & Submit ("Adjust the amount again") it works as before: ✕, Escape, a click outside and Cancel close it and keep the amount already picked.
 
 = 0.5.2 =
