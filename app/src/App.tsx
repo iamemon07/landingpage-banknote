@@ -59,8 +59,9 @@ export function App() {
     return saved ? { ...saved, startedAt: Date.now() - 60_000 } : null
   })
   const [step, setStep] = useState<"details" | "review">("details")
-  // the whole-note popup: opened once right after the rate is locked, then only from Review's "Adjust the amount again"
-  const [adjust, setAdjust] = useState(false)
+  // the whole-note popup: "required" once right after the rate is locked (a choice must be made); "review" from
+  // Review's "Adjust the amount again" (closes freely, keeping the choice already made, as in 0.5.2)
+  const [adjust, setAdjust] = useState<"required" | "review" | null>(null)
   const [cancelAsk, setCancelAsk] = useState(false)
   const [expired, setExpired] = useState(false)
   const [focusPaying, setFocusPaying] = useState(false)
@@ -155,6 +156,13 @@ export function App() {
     return () => window.removeEventListener("popstate", onPop)
   }, [orderRef])
 
+  // "Adjust the amount" → Cancel → Leave and Cancel: back to the page the customer came from (the website's
+  // calculator), stepping over the guard's extra history entry; opened straight, to the website.
+  const backToCalculator = useCallback(() => {
+    if (window.history.length > 2) window.history.go(window.history.state?.rlbnGuard ? -2 : -1)
+    else window.location.assign(RLBN.home)
+  }, [])
+
   const stayInBooking = () => {
     setCancelAsk(false)
     exitTo.current = null
@@ -199,7 +207,7 @@ export function App() {
           setFlow(startFlow(booking, rate))
           setStep("details")
           // not on a reload: a restored booking already had its chance (as the app)
-          if (alignmentChoices(booking)) setAdjust(true)
+          if (alignmentChoices(booking)) setAdjust("required")
         }}
       />
     )
@@ -236,7 +244,7 @@ export function App() {
           choices={flow.choices}
           startedAt={flow.startedAt}
           onChoices={(c) => update({ choices: c })}
-          onAdjust={() => setAdjust(true)}
+          onAdjust={() => setAdjust("review")}
           onChangePaying={() => {
             setFocusPaying(true)
             setStep("details")
@@ -259,14 +267,15 @@ export function App() {
 
       {choices && (
         <Adjust
-          open={adjust}
+          open={adjust !== null}
+          required={adjust === "required"}
           booking={booking}
           options={choices}
           value={flow.choices.alignmentKey}
-          onClose={() => setAdjust(false)}
+          onCancel={() => (adjust === "required" ? askLeave(backToCalculator) : setAdjust(null))}
           onApply={(alignmentKey) => {
             update({ choices: { ...flow.choices, alignmentKey } })
-            setAdjust(false)
+            setAdjust(null)
           }}
         />
       )}

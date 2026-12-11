@@ -1,5 +1,8 @@
 // "Adjust the amount": we only handle whole bank notes, so the customer picks the whole-note amount
 // closest to the exact one, or the other side of it (API create → alignment [round up, round down]).
+// required (opened right after the rate is locked): a choice must be made, so no ✕, no Escape, no click outside;
+// Cancel asks "Cancel Booking?" (leaving goes back to the calculator, staying returns here).
+// Otherwise (reopened from Review, a choice already made): ✕, Escape, outside and Cancel just close it.
 import { X } from "lucide-react"
 import { useEffect, useState } from "react"
 import type { AlignmentOption, CreateResponse } from "../api/types"
@@ -12,10 +15,11 @@ type Props = {
   options: AlignmentOption[]
   value: string | null
   onApply: (key: string) => void
-  onClose: () => void
+  required: boolean
+  onCancel: () => void
 }
 
-export function Adjust({ open, booking, options, value, onApply, onClose }: Props) {
+export function Adjust({ open, booking, options, value, onApply, required, onCancel }: Props) {
   const closest = closestChoice(booking)?.key ?? options[0]?.key ?? ""
   const [pick, setPick] = useState(value ?? closest)
   // reset to the saved choice when it opens (keyed on the option keys: the array is rebuilt on every render)
@@ -30,13 +34,15 @@ export function Adjust({ open, booking, options, value, onApply, onClose }: Prop
   const list = [...options].sort((a, b) => Number(b.key === closest) - Number(a.key === closest))
 
   return (
-    <Modal open={open} onClose={onClose} label="Adjust the amount" size="lg">
+    <Modal open={open} onClose={required ? undefined : onCancel} label="Adjust the amount" size="lg">
       <div className="bn-adj">
         <div className="bn-adj-head">
           <h2>Adjust the amount</h2>
-          <button type="button" className="bn-adj-x" onClick={onClose} aria-label="Close">
-            <X size={24} />
-          </button>
+          {!required && (
+            <button type="button" className="bn-adj-x" onClick={onCancel} aria-label="Close">
+              <X size={24} />
+            </button>
+          )}
         </div>
         <p className="bn-adj-text">
           We only {side.payout ? "pay out" : "accept"} whole {side.currency} bank notes, so {side.currency} {money(side.exact)} can’t be{" "}
@@ -66,7 +72,7 @@ export function Adjust({ open, booking, options, value, onApply, onClose }: Prop
           ))}
         </div>
         <div className="bn-adj-actions">
-          <Btn variant="outline" onClick={onClose}>
+          <Btn variant="outline" onClick={onCancel}>
             Cancel
           </Btn>
           <Btn onClick={() => pick && onApply(pick)} disabled={!pick}>

@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.5.2
+Stable tag: 0.5.3
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,9 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 0.5.3 =
+* Adjust the amount, when it opens right after the rate is locked: a choice is now required. The ✕ is gone and Escape or a click outside no longer closes it. Cancel asks "Cancel Booking?": "Leave and Cancel" goes back to the page the customer came from (the calculator), "Close" returns to the popup. Reopened from Review & Submit ("Adjust the amount again") it works as before: ✕, Escape, a click outside and Cancel close it and keep the amount already picked.
 
 = 0.5.2 =
 * Receipt upload: after Submit File (or "Upload receipt & Proceed"), files no longer show twice for a moment (1 became 2, 2 became 4).
