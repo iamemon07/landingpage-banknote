@@ -10,6 +10,7 @@ import { detailsStatus, money, type StatusView } from "../lib/booking"
 import { phoneFromApi } from "../lib/phone"
 import { placeFromDetails, type Place } from "../lib/places"
 import { orderUrl } from "../lib/handover"
+import { clearClientServePagePath, openReportProblem } from "../lib/support"
 import { SafeHtml } from "../lib/text"
 import { Alert, Btn, copyText, CopyButton, HoursMapLink, Modal, Notice, OrderSkeleton, Toast } from "../ui"
 import { CancelPaymentModal, markedPaidText, ReceiptPicker, ReceiptPromptModal } from "./OrderActions"
@@ -118,6 +119,9 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
     setT(tracking.status === "fulfilled" ? tracking.value : null)
   }, [refId])
 
+  // the chat reports the real page again once the order page is left (the app's clearClientServePagePath)
+  useEffect(() => clearClientServePagePath, [])
+
   useEffect(() => {
     void load()
   }, [load])
@@ -203,6 +207,12 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
   const showTimeline = steps.length > 0 && (closed ? hasCancelStep : payCash || !awaiting)
   const showInstructions = awaiting && !showTimeline
 
+  // "Report A Problem" (the app's reportProblemLink): only with the tracking timeline, never on the unpaid
+  // instructions or the Details tab. Where it sits follows the app: paying cash, in the actions row after
+  // "Cancel Payment"; with the receipt upload, on its left opposite "Submit File"; otherwise under the timeline.
+  const showReport = showTimeline
+  const reportInActions = showReport && payCash && !closed
+
   // The app's rules (FxBookingProcess, Bank Notes):
   const pendingClient = !c.TransferStatus || c.TransferStatus === "PendingClient"
   const markedPaid = c.UserMarkedPaid
@@ -225,6 +235,11 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
         </Btn>
       )}
     </div>
+  )
+  const reportLink = (
+    <button type="button" className="bn-report" onClick={() => openReportProblem(refId)}>
+      Report A Problem
+    </button>
   )
   const iHavePaid = () => {
     setUploadErr("")
@@ -367,7 +382,8 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
             <ReceiptPicker files={files} saved={receipts} disabled={busy === "upload"} onChange={setFiles} onError={setUploadErr} />
           </div>
           <Alert>{uploadErr}</Alert>
-          <div className="bn-upload-actions">
+          <div className={`bn-upload-actions${showReport ? " has-report" : ""}`}>
+            {showReport && reportLink}
             <Btn onClick={() => void upload(files)} disabled={!files.length} busy={busy === "upload"}>
               Submit File
             </Btn>
@@ -375,15 +391,18 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
         </section>
       )}
 
+      {tab === "updates" && showReport && !reportInActions && !showUpload && <div className="bn-report-row">{reportLink}</div>}
+
       <Alert>{actionErr}</Alert>
 
-      {tab === "updates" && (canCancel || showPaid) && (
+      {tab === "updates" && (canCancel || showPaid || reportInActions) && (
         <div className="bn-order-actions">
           {canCancel && (
             <Btn variant="danger" onClick={() => setCancelOpen(true)}>
               Cancel Payment
             </Btn>
           )}
+          {reportInActions && reportLink}
           <span className="bn-spacer" />
           {showPaid && (
             <>

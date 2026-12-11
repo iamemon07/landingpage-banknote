@@ -77,6 +77,8 @@ window.__vite_plugin_react_preamble_installed__ = true
 <?php else : ?>
 <link rel="stylesheet" href="<?php echo esc_url( RLBN_URL . 'assets/app.css?ver=' . $ver ); ?>">
 <?php endif; ?>
+<?php /* ClientServe support chat, the app's loader: "Report A Problem" on the order page opens it. */ ?>
+<script src="<?php echo esc_url( $dev ? $dev . '/clientserve.js' : RLBN_URL . 'assets/clientserve.js?ver=' . $ver ); ?>"></script>
 <?php do_action( 'rlbn_head' ); ?>
 </head>
 <body>

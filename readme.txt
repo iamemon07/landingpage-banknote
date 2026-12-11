@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.6.8
+Stable tag: 0.6.9
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,10 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 0.6.9 =
+* Order page: "Report A Problem" is back, opening the ClientServe support chat as in the app: the chat opens with "I'd like to report a problem with my transaction request (ID: …)" prefilled (never sent) and the report-a-problem page path. Shown with the tracking timeline only: next to "Cancel Payment" when paying cash, opposite "Submit File" with the receipt upload, otherwise under the timeline; never on the unpaid instructions or the Details tab.
+* The page loads the ClientServe chat with the app's own loader (assets/clientserve.js). The chat only appears on domains allowed in ClientServe (Settings → Chatbot): add this site's domain there, or the link does nothing.
 
 = 0.6.8 =
 * Order page: the success toast's title is "Successfully" again; after a receipt upload its text is "File uploaded!".
