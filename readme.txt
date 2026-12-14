@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.6.9
+Stable tag: 0.7.3
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,25 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 0.7.3 =
+* Version number only: no changes since 0.7.2.
+
+= 0.7.2 =
+* Support chat: the launcher circle keeps its avatar photo while the chat is open (the chat script otherwise turns it into a dark circle with an arrow); clicking it still minimizes the chat.
+* Receipt upload: the box is transparent again (no light fill); the file chips are #F5F5F5.
+
+= 0.7.1 =
+* Dropdowns (Receiving method, Location, lists): opening the menu highlights the chosen option, or else the first one that can be chosen, as the app's select; the mouse and the arrow keys move the highlight, Enter picks it.
+* "Coming soon" options are more faded: greyed and at half opacity, as in the app.
+
+= 0.7.0 =
+* Receipt upload: the box takes the app's page colour (#FAFAFA), so the file chips stand out as in the app; chip text sizes as the app's UploadFiles.
+* Interac logo: drawn as the app draws it (a fixed box, the whole logo fitted inside), so it is never cut off: payment cards, Review's paying method, the Interac email field and the "This money must come from your account" notice (the app's 96×80 logo box).
+* Fields: a browser autofill suggestion no longer shows on top of the placeholder; the placeholder hides while the suggestion is previewed, as in the app.
+* Receiving method menu: "Coming soon" options are greyed out (icon, title, text and pill), as the design and the app.
+* Order page: the confirmation number shows above the timeline for every order; the timeline shows every step the API sends, with the app's rules for dates, descriptions and the Hours & Map link.
+* Order page, Details tab: rebuilt after the app's BankNotesDetailsPanel. Conversion Details, Receiver Details (name, bank account when cash goes to a bank account, note), the location card titled by kind and "Bring a government Issued ID" always show, for every paying method (E-Transfer included) and status.
 
 = 0.6.9 =
 * Order page: "Report A Problem" is back, opening the ClientServe support chat as in the app: the chat opens with "I'd like to report a problem with my transaction request (ID: …)" prefilled (never sent) and the report-a-problem page path. Shown with the tracking timeline only: next to "Cancel Payment" when paying cash, opposite "Submit File" with the receipt upload, otherwise under the timeline; never on the unpaid instructions or the Details tab.

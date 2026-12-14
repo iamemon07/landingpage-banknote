@@ -166,11 +166,16 @@ body.bn-locked { overflow: hidden; }
 .bn-select-btn { cursor: pointer; }
 .bn-float { position: absolute; z-index: 2; left: -8px; top: 0; transform: translateY(-50%); padding: 0 8px; max-width: calc(100% + 8px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 1; font-weight: 400; color: #737373; background: var(--bn-label-bg); pointer-events: none; }
 .bn-ph { position: absolute; z-index: 0; inset: 0 auto 0 0; display: flex; align-items: center; max-width: 100%; overflow: hidden; white-space: nowrap; font-size: 16px; color: #737373; pointer-events: none; }
+/* A browser suggestion (Chrome autofill / saved entries) previews its text in the input before React has a value:
+   hide the placeholder then, as a native placeholder hides (the app's fields). Two rules: one unknown pseudo-class
+   would drop the whole rule. */
+.bn-inwrap:has(> input:-webkit-autofill) > .bn-ph { visibility: hidden; }
+.bn-inwrap:has(> input:autofill) > .bn-ph { visibility: hidden; }
 .bn-input.is-disabled .bn-ph { opacity: .5; }
 .bn-star { color: #e23a4a; white-space: pre; }
 .bn-ico { display: grid; place-items: center; color: #3a3a3a; flex: none; }
 /* the Interac logo as a field icon (Review's Interac email) */
-.bn-ico .bn-ico-interac { display: block; width: 20px; height: 20px; object-fit: contain; border-radius: 3px; }
+.bn-ico .bn-ico-interac { width: 20px; height: 20px; border-radius: 3px; }
 .bn-chev { flex: none; color: #3a3a3a; }
 .bn-select-value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* phone: the country-code pill (react-select; its styles are in ui.tsx, after the app's DynamicPhoneNumber) */
@@ -195,12 +200,20 @@ body.bn-locked { overflow: hidden; }
 /* dropdown menu */
 .bn-menu { position: absolute; z-index: 20; top: 54px; left: 0; right: 0; margin: 0; padding: 8px; list-style: none; background: var(--bn-bg); border-radius: 18px; box-shadow: 0 12px 32px rgba(0, 0, 0, .14); max-height: 320px; overflow: auto; }
 .bn-opt { display: flex; align-items: center; gap: 16px; width: 100%; padding: 12px 14px; border: 0; border-radius: 12px; background: none; text-align: left; cursor: pointer; }
-.bn-opt:hover:not(:disabled), .bn-opt.is-selected { background: #e9e9e9; }
-.bn-opt:disabled { cursor: not-allowed; color: var(--bn-faint); }
+/* the highlighted row (opened menu, mouse or arrow keys) and the chosen one, as the app's react-select */
+.bn-opt.is-focused:not(:disabled), .bn-opt.is-selected { background: #e9e9e9; }
+.bn-opt:disabled { cursor: not-allowed; }
 .bn-opt-ico { display: grid; place-items: center; width: 28px; flex: none; }
+.bn-opt-ico .bn-interac { width: 28px; height: 28px; }
 .bn-opt-text { display: grid; flex: 1; min-width: 0; font-size: 16px; }
 .bn-opt-text small { font-size: 14px; color: var(--bn-muted); }
-.bn-opt:disabled .bn-opt-text small { color: var(--bn-faint); }
+/* "Coming soon": the whole row greyed out, as the design and the app's receiving-method menu (icon #B5B5B5, title
+   #9A9A9A, text #A5A7A6, grey pill). ".bn .bn-opt" outranks ".bn button:not(.bn-btn) { color: inherit }". */
+.bn .bn-opt:disabled { color: #9a9a9a; opacity: .5; } /* the app: greyed and at half opacity */
+.bn .bn-opt:disabled .bn-opt-ico { color: #b5b5b5; }
+.bn .bn-opt:disabled .bn-opt-ico .bn-interac { opacity: .5; filter: grayscale(1); }
+.bn .bn-opt:disabled .bn-opt-text small { color: #a5a7a6; }
+.bn .bn-opt:disabled .bn-chip { padding: 4px 12px; background: #e8e8e8; color: #8d8d8d; font-size: 14px; line-height: 20px; font-weight: 500; }
 .bn-chip { font-size: 12px; padding: 6px 12px; border-radius: 999px; background: #e6e6e6; color: var(--bn-ink); flex: none; }
 
 /* payment method cards */
@@ -215,9 +228,10 @@ body.bn-locked { overflow: hidden; }
 .bn-method.is-selected .bn-method-ico { background: #fff; color: #ffb82e; }
 .bn-method:disabled .bn-method-ico { color: #c5c7c6; }
 .bn-method-logo { display: grid; place-items: center; width: 40px; height: 40px; flex: none; }
-.bn-method-logo .bn-interac { width: 40px; height: 40px; object-fit: contain; }
+.bn-method-logo .bn-interac { width: 40px; height: 40px; }
 .bn-method:disabled .bn-method-logo { opacity: .5; filter: grayscale(1); }
-.bn-interac { width: 44px; height: 44px; object-fit: contain; }
+/* The Interac logo (ui.tsx InteracLogo): a fixed box, the whole logo fitted inside (never cropped or squeezed). */
+.bn-interac { display: block; flex: none; width: 44px; height: 44px; min-width: 0; max-width: none; background-position: center; background-repeat: no-repeat; background-size: contain; }
 .bn-method-text { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
 .bn-method-text > b { font-size: 20px; line-height: 28px; font-weight: 700; color: #141414; }
 .bn-method-text small { font-size: 12px; line-height: 16px; color: #4c4c4c; }
@@ -290,9 +304,9 @@ body.bn-locked { overflow: hidden; }
 .bn-rv-paybox { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid #ffb82e; border-radius: 16px; background: #fff6e6; }
 .bn-rv-paymain { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .bn-rv-payico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: #c4a15a; flex: none; overflow: hidden; }
-.bn-rv-payico .bn-interac { width: 40px; height: 40px; object-fit: contain; }
+.bn-rv-payico .bn-interac { width: 40px; height: 40px; }
 .bn-rv-paylogo { display: block; flex: none; width: 48px; height: 48px; }
-.bn-rv-paylogo .bn-interac { display: block; width: 48px; height: 48px; object-fit: contain; border-radius: 6px; }
+.bn-rv-paylogo .bn-interac { width: 48px; height: 48px; border-radius: 6px; }
 .bn-rv-paytext { display: grid; gap: 4px; min-width: 0; }
 .bn-rv-paytext > b { font-size: 18px; line-height: 26px; font-weight: 600; color: #4d3b00; }
 .bn-rv-paytext small { font-size: 14px; line-height: 20px; color: #8a6a2f; }
@@ -364,13 +378,13 @@ body.bn-locked { overflow: hidden; }
 
 /* ── notices with an icon / Interac logo ── */
 .bn-notice.has-glyph { grid-template-columns: auto 1fr; align-items: center; column-gap: 16px; }
-/* with the Interac logo: a flex row, the logo flush left in line with the paying-method card above (its 16px padding + 1px border) */
-.bn-notice.has-logo { display: flex; align-items: center; gap: 16px; padding-left: 17px; }
+/* with the Interac logo: a flex row, logo then text (the app's BanknoteNoticeCard: flex gap-4 px-6 py-5) */
+.bn-notice.has-logo { display: flex; align-items: center; gap: 16px; }
 .bn-notice.has-logo > .bn-notice-main { flex: 1; }
 .bn-notice-glyph { display: grid; place-items: center; align-self: start; padding-top: 1px; }
-/* the Interac logo: a block on the left of the text (the app's h-20 w-24 box) */
-.bn-notice-logo { display: flex; align-items: center; justify-content: flex-start; flex: none; }
-.bn-notice-logo img { max-width: 80px; max-height: 80px; object-fit: contain; border-radius: 10px; }
+/* the Interac logo: the app's h-20 w-24 box with the whole 80px logo centred in it */
+.bn-notice-logo { display: flex; align-items: center; justify-content: center; flex: none; width: 96px; height: 80px; }
+.bn-notice-logo .bn-interac { width: 80px; height: 80px; border-radius: 10px; }
 .bn-notice-main { display: grid; gap: 12px; min-width: 0; }
 .bn-notice-info .bn-notice-body { color: var(--bn-blue); }
 /* "Bring a valid ID Card" on the Details tab */
@@ -380,27 +394,38 @@ body.bn-locked { overflow: hidden; }
 .bn-notice.is-large .bn-notice-head b { font-size: 20px; line-height: 28px; }
 .bn-notice.is-large .bn-notice-body { font-size: 16px; line-height: 24px; }
 @media (max-width: 560px) {
-  .bn-notice.has-logo { flex-direction: column; align-items: flex-start; gap: 12px; }
-  .bn-notice-logo img { max-width: 64px; max-height: 64px; }
+  /* narrow phones: a smaller box so the text keeps its width; still the whole logo */
+  .bn-notice-logo { width: 64px; height: 64px; }
+  .bn-notice-logo .bn-interac { width: 64px; height: 64px; }
 }
 
-/* ── order Details tab: confirmation number and grid cards ── */
-.bn-confirm { display: grid; gap: 4px; }
-.bn-confirm > small { font-size: 12px; opacity: .8; }
-.bn-confirm b { font-size: 22px; font-weight: 600; letter-spacing: .02em; }
-.bn-confirm p { margin: 2px 0 0; font-size: 13px; }
-.bn-gcard { background: #fff; border: 1px solid var(--bn-line); border-radius: 18px; overflow: hidden; }
-.bn-gcard h3 { margin: 0; background: #f4f4f4; padding: 12px 22px; font-size: 15px; font-weight: 500; color: #4b4b4b; }
-.bn-gcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; padding: 20px 22px 22px; }
-.bn-payfield.is-wide { grid-column: 1 / -1; }
-.bn-gcard h3 { border-bottom: 1px solid var(--bn-line); }
-.bn-gcard .bn-payfield { gap: 4px; }
-.bn-gcard .bn-payfield > small { font-size: 13px; line-height: 20px; }
-.bn-gcard .bn-payfield > b { font-size: 15px; line-height: 22px; color: #141414; }
-.bn-gcard .bn-payfield > b.bn-big { font-size: 18px; }
-.bn-gcard .bn-payfield .bn-maplink { font-size: inherit; font-weight: inherit; line-height: inherit; white-space: normal; }
-.bn-cell-sub { display: block; font-size: 12px; font-weight: 400; color: var(--bn-muted); margin-top: 2px; }
-.bn-cell-sub a { color: var(--bn-blue); }
+/* ── order Details tab: the app's BankNotesDetailsPanel (flex-col gap-[28px] pt-6) ── */
+.bn-details { display: grid; gap: 28px; padding-top: 8px; }
+/* DetailsCard: rounded-xl border #DEE0E0; title bar #EEEEEE px-5 py-3 (sm, medium, #616161); body #FAFAFA px-5 py-5 */
+.bn-dcard { border: 1px solid #dee0e0; border-radius: 12px; overflow: hidden; }
+.bn .bn-dcard h3 { margin: 0; padding: 12px 20px; background: #eee; font-size: 14px; line-height: 20px; font-weight: 500; color: #616161; letter-spacing: 0; }
+.bn-dcard-body { padding: 20px; border-top: 1px solid #dee0e0; background: #fafafa; }
+.bn-dgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 40px; }
+.bn-dgrid-loc { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.bn-dcol { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+/* DetailsField: label sm #777A79; value base semibold #141414 (You pay 21px bold, You get bold) */
+.bn-dfield { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bn-dfield > small { font-size: 14px; line-height: 20px; color: #777a79; }
+.bn-dfield > b { min-width: 0; overflow-wrap: anywhere; font-size: 16px; line-height: 24px; font-weight: 600; color: #141414; }
+.bn-dfield.is-pay > b { font-size: 21px; line-height: 28px; font-weight: 700; }
+.bn-dfield.is-get > b { font-weight: 700; }
+.bn-dfield .bn-maplink { font-size: inherit; line-height: inherit; font-weight: 600; white-space: nowrap; text-decoration: none; }
+.bn-dfield .bn-maplink:hover { text-decoration: underline; }
+.bn-ddot { font-weight: 500; color: #a5a7a6; }
+.bn-dflag { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bn-dflag > span { min-width: 0; overflow-wrap: anywhere; }
+/* "Bring a government Issued ID": rounded-2xl #F7F1DC px-6 py-5, #564200; title lg semibold; text base */
+.bn-idcard { display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; border-radius: 16px; background: #f7f1dc; color: #564200; }
+.bn-idcard-head { display: flex; align-items: center; gap: 10px; }
+.bn-idcard-head svg { flex: none; }
+.bn-idcard-head b { font-size: 18px; line-height: 28px; font-weight: 600; }
+.bn-idcard p { margin: 0; font-size: 16px; line-height: 24px; }
+@media (max-width: 639px) { .bn-dgrid, .bn-dgrid-loc { grid-template-columns: 1fr; } }
 
 /* ── Hours & Map popup (as the app's PickupLocationHoursMapModal) ── */
 .bn-modal-map { max-width: 860px; padding: 0; overflow: hidden; display: flex; flex-direction: column; }
@@ -425,12 +450,13 @@ body.bn-locked { overflow: hidden; }
 .bn-adjust-actions { margin-top: 28px; }
 
 /* ── order Updates: confirmation number + timeline ── */
-.bn-confirmbox { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 20px; background: #ececec; border-left: 4px solid var(--bn-yellow); }
-.bn-confirmbox > div { display: grid; gap: 2px; }
-.bn-confirmbox > div b { font-size: 15px; font-weight: 500; }
-.bn-confirmbox small { font-size: 12px; color: #555; }
+/* the app's BankNotesConfirmationBanner: #F0F1F1, 5px #FFB82E left border, pl-5 pr-5 py-4 */
+.bn-confirmbox { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 16px 20px; background: #f0f1f1; border-left: 5px solid #ffb82e; }
+.bn-confirmbox > div { display: grid; gap: 2px; min-width: 0; }
+.bn-confirmbox > div b { font-size: 16px; line-height: 24px; font-weight: 500; color: #141414; }
+.bn-confirmbox small { font-size: 14px; line-height: 20px; color: #777a79; }
 .bn-confirmbox-id { display: inline-flex; align-items: center; gap: 8px; flex: none; }
-.bn-confirmbox-id b { font-size: 17px; font-weight: 600; letter-spacing: .02em; }
+.bn-confirmbox-id b { font-size: 16px; line-height: 24px; font-weight: 700; color: #141414; }
 .bn-timeline { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
 .bn-timeline li { position: relative; padding: 0 0 22px 32px; }
 .bn-timeline li:last-child { padding-bottom: 0; }
@@ -444,8 +470,11 @@ body.bn-locked { overflow: hidden; }
 .bn-tl-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
 .bn-tl-head b { font-size: 17px; font-weight: 600; }
 .is-pending .bn-tl-head b { font-weight: 400; color: #9a9a9a; }
-.bn-tl-head small { font-size: 12px; color: #555; }
+.bn-tl-head small { font-size: 12px; color: #777a79; }
 .bn-tl-body p { margin: 4px 0 0; font-size: 13px; color: #4b4b4b; }
+/* as the app's timeline: a pending step's text in grey, a cancelled step's date in red */
+.is-pending .bn-tl-head small, .is-pending .bn-tl-body p { color: #a5a7a6; }
+.is-cancelled .bn-tl-head small { color: #e23a4a; }
 
 /* ── small screens ── */
 @media (max-width: 900px) {
@@ -459,7 +488,7 @@ body.bn-locked { overflow: hidden; }
   .bn-login { font-size: 12px; min-height: 36px; padding: 0 12px; }
   .bn-head { flex-direction: column; }
   .bn-head h1 { font-size: 22px; }
-  .bn-grid-2, .bn-grid-3, .bn-paygrid, .bn-gcard-grid, .bn-map-body { grid-template-columns: 1fr; }
+  .bn-grid-2, .bn-grid-3, .bn-paygrid, .bn-map-body { grid-template-columns: 1fr; }
   .bn-map-body { padding: 4px 16px 16px; }
   .bn-confirmbox { flex-direction: column; align-items: flex-start; }
   .bn-modal { padding: 28px 22px; border-radius: 24px; }
@@ -491,24 +520,26 @@ body.bn-locked { overflow: hidden; }
 .bn .bn-report:hover { color: rgba(0, 98, 255, .9) !important; }
 .bn-report-row { padding: 8px 12px; margin-top: 8px; }
 
-/* ── Upload box (the app's UploadFiles, compactAdd) ── */
-.bn-uf-zone { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 80px; padding: 16px; border: 2px dashed #d1d5db; border-radius: 8px; cursor: pointer; transition: border-color .15s, background .15s; }
+/* ── Upload box (the app's UploadFiles, compactAdd) ──
+   The box is transparent, as in the app; the file
+   chips here are #F5F5F5 (design). */
+.bn-uf-zone { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 80px; padding: 16px; border: 2px dashed #d1d5db; border-radius: 8px; background: transparent; cursor: pointer; transition: border-color .15s, background .15s; }
 .bn-uf-zone.is-over { border-color: #3b82f6; background: #eff6ff; }
 .bn-uf-zone.is-disabled { border-color: #f3f4f6; cursor: default; }
 .bn-uf-zone input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.bn-uf-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 8px 12px 8px 8px; border-radius: 999px; background: #f3f4f6; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+.bn-uf-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 8px 12px 8px 8px; border-radius: 999px; background: #f5f5f5; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
 .bn-uf-chip.is-saved { padding-right: 8px; }
-.bn-uf-ext { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #d1d5db; color: #141414; font-size: 8px; line-height: 1; font-weight: 500; }
+.bn-uf-ext { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #d1d5db; color: #141414; font-size: 9px; line-height: 1; font-weight: 400; }
 .bn-uf-text { display: flex; flex-direction: column; min-width: 0; max-width: 128px; }
 .bn-uf-name { max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: #141414; }
 .bn-uf-chip.is-saved .bn-uf-name { padding-right: 4px; text-decoration: underline; }
-.bn-uf-size { font-size: 10px; line-height: 16px; color: #6b7280; }
+.bn-uf-size { font-size: 9px; line-height: 16px; color: #6b7280; }
 .bn .bn-uf-add { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #e8e8e8; color: #4c4c4c; cursor: pointer; }
 .bn .bn-uf-add:hover { background: #dedede; }
 .bn .bn-uf-remove { display: grid; place-items: center; flex: none; width: 20px; height: 20px; margin-left: 4px; padding: 0; border: 0; background: transparent; color: #6b7280; cursor: pointer; }
 .bn .bn-uf-remove:hover { color: #ef4444; }
 .bn-uf-label { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; font-size: 16px; line-height: 24px; color: #a5a7a6; }
-.bn-uf-hint { display: flex; align-items: center; gap: 4px; margin: 2px 8px 0; font-size: 10px; line-height: 16px; color: #6b7280; }
+.bn-uf-hint { display: flex; align-items: center; gap: 4px; margin: 2px 8px; font-size: 9px; line-height: 16px; color: #6b7280; }
 .bn-uf-hint svg { flex: none; }
 
 /* ── "Do you have a receipt to upload?" ── */
@@ -592,3 +623,11 @@ body.bn-locked { overflow: hidden; }
 .bn .bn-toast-x:hover { opacity: 1; }
 @keyframes bn-toast-in { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .bn-toast { animation: none; } }
+
+/* ── ClientServe chat launcher ──
+   With the chat open (desktop, the "corner" layout this business uses), the embed swaps the circle's avatar photo
+   for a dark navy circle with a down-arrow ("Minimize chat"). Keep the avatar photo in the circle instead, as when the
+   chat is closed; a click still minimizes the chat. The embed's rules use !important, so these do too, with a more
+   specific selector so they win whatever order the styles load in. */
+html.cs-view-corner.cs-chat-open .cs-launcher.cs-launcher-minimize .cs-launcher-face img { display: block !important; opacity: 1 !important; }
+html.cs-view-corner.cs-chat-open .cs-launcher.cs-launcher-minimize .cs-launcher-min { display: none !important; }

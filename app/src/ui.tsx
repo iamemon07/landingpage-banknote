@@ -245,14 +245,41 @@ export function Dropdown(props: {
   hint?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
+  // The highlighted row, as the app's react-select: on opening, the chosen option or else the first one that can be
+  // chosen; the mouse and the arrow keys move it, Enter picks it. Disabled rows ("Coming soon") are skipped.
+  const [focus, setFocus] = useState(-1)
   const ref = useRef<HTMLDivElement>(null)
+  const menu = useRef<HTMLUListElement>(null)
   const selected = props.options.find((o) => o.value === props.value)
+  const firstFocus = () => {
+    const sel = props.options.findIndex((o) => o.value === props.value && !o.disabled)
+    return sel >= 0 ? sel : props.options.findIndex((o) => !o.disabled)
+  }
+  const step = (dir: 1 | -1) => {
+    const n = props.options.length
+    for (let i = 1; i <= n; i++) {
+      const k = (((focus < 0 ? (dir === 1 ? -1 : 0) : focus) + dir * i) % n + n) % n
+      if (!props.options[k].disabled) return setFocus(k)
+    }
+  }
+  const pick = (o: DropOption) => {
+    if (o.disabled) return
+    props.onChange(o.value)
+    setOpen(false)
+  }
+  const toggle = (next: boolean) => {
+    setOpen(next)
+    if (next) setFocus(firstFocus())
+  }
   useEffect(() => {
     if (!open) return
     const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
     document.addEventListener("mousedown", close)
     return () => document.removeEventListener("mousedown", close)
   }, [open])
+  useEffect(() => {
+    if (open && focus >= 0) menu.current?.children[focus]?.scrollIntoView({ block: "nearest" })
+  }, [open, focus])
 
   return (
     <div className={cx("bn-field", "bn-drop")} ref={ref}>
@@ -265,8 +292,19 @@ export function Dropdown(props: {
             className="bn-select-btn"
             aria-haspopup="listbox"
             aria-expanded={open}
-            onClick={() => setOpen((o) => !o)}
-            onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+            onClick={() => toggle(!open)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") return setOpen(false)
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault()
+                if (!open) return toggle(true)
+                return step(e.key === "ArrowDown" ? 1 : -1)
+              }
+              if ((e.key === "Enter" || e.key === " ") && open && focus >= 0) {
+                e.preventDefault()
+                pick(props.options[focus])
+              }
+            }}
           >
             <span className="bn-select-value">{selected ? selected.title : ""}</span>
           </button>
@@ -275,19 +313,18 @@ export function Dropdown(props: {
         <ChevronDown size={18} className="bn-chev" aria-hidden />
       </div>
       {open && (
-        <ul className="bn-menu" role="listbox">
-          {props.options.map((o) => (
+        <ul className="bn-menu" role="listbox" ref={menu}>
+          {props.options.map((o, i) => (
             <li key={o.value}>
               <button
                 type="button"
                 role="option"
+                tabIndex={-1}
                 aria-selected={o.value === props.value}
                 disabled={o.disabled}
-                className={cx("bn-opt", o.value === props.value && "is-selected")}
-                onClick={() => {
-                  props.onChange(o.value)
-                  setOpen(false)
-                }}
+                className={cx("bn-opt", o.value === props.value && "is-selected", i === focus && "is-focused")}
+                onMouseEnter={() => !o.disabled && setFocus(i)}
+                onClick={() => pick(o)}
               >
                 {o.icon && <span className="bn-opt-ico">{o.icon}</span>}
                 <span className="bn-opt-text">
@@ -324,10 +361,18 @@ export function Flag({ currency, size = 18 }: { currency: string; size?: number 
   return src ? <img src={src} alt="" width={size} height={size} className="bn-flag" /> : null
 }
 
+/**
+ * The Interac logo, as the app draws it (bg-[url(InteracLogo.png)] bg-contain): a fixed square box with the whole
+ * logo scaled to fit inside it, so no size the box is given can crop it. Each place sets the box size in styles.css.
+ */
+export function InteracLogo({ className }: { className?: string }) {
+  return <span role="img" aria-label="Interac" className={cx("bn-interac", className)} style={{ backgroundImage: `url("${asset("media/interac.png")}")` }} />
+}
+
 export function MethodIcon({ instruction, size = 20, fill }: { instruction: Instruction; size?: number; fill?: boolean }) {
   const k = iconKey(instruction)
   const weight = fill ? "fill" : "regular"
-  if (k === "interac") return <img src={asset("media/interac.png")} alt="Interac" className="bn-interac" />
+  if (k === "interac") return <InteracLogo />
   if (k === "van") return <PiVan size={size} weight={weight} />
   if (k === "package") return <PiPackage size={size} weight={weight} />
   if (k === "money") return <PiMoneyWavy size={size} weight={weight} />
@@ -564,7 +609,7 @@ export function Notice(props: {
     <div className={cx("bn-notice", `bn-notice-${tone}`, logo && "has-logo", !hasHead && glyph && "has-glyph", props.large && "is-large", props.className)}>
       {logo && (
         <span className="bn-notice-logo">
-          <img src={asset("media/interac.png")} alt="Interac" />
+          <InteracLogo />
         </span>
       )}
       {/* no title: the icon stays on the left of the text */}

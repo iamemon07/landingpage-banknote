@@ -6,13 +6,13 @@ import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { api, ApiError, type FileKind } from "../api/client"
 import type { DetailsResponse, PaymentMethod, TrackingResponse, TrackingStep } from "../api/types"
 import { asset, RLBN } from "../config"
-import { detailsStatus, money, type StatusView } from "../lib/booking"
-import { phoneFromApi } from "../lib/phone"
+import { parsePhoneNumberFromString } from "libphonenumber-js"
+import { detailsStatus, money, rateText, type StatusView } from "../lib/booking"
 import { placeFromDetails, type Place } from "../lib/places"
 import { orderUrl } from "../lib/handover"
 import { clearClientServePagePath, openReportProblem } from "../lib/support"
 import { SafeHtml } from "../lib/text"
-import { Alert, Btn, copyText, CopyButton, HoursMapLink, Modal, Notice, OrderSkeleton, Toast } from "../ui"
+import { Alert, Btn, copyText, CopyButton, Flag, HoursMapLink, Modal, Notice, OrderSkeleton, Toast } from "../ui"
 import { CancelPaymentModal, markedPaidText, ReceiptPicker, ReceiptPromptModal } from "./OrderActions"
 
 const TITLES: Record<StatusView, string> = {
@@ -198,10 +198,10 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
   const notices = d.Notices.filter((n) => n !== interac)
   const payCash = isCash(c.PayingMethod)
   const place = placeFromDetails(d.LocationDetails)
-  // A cancelled or expired order ends with a TRANSFER_CANCELLED step. It keeps what happened before it and drops
-  // what never will (a funding step left "current", later steps still "pending"), as the design shows.
+  // A cancelled or expired order ends with a TRANSFER_CANCELLED step. Every step the API sends is shown, as the app's
+  // PaymentTrackingTimeline does (the step a cancel stopped included, with when it started).
   const hasCancelStep = !!t?.steps?.some((s) => s.state === "cancelled")
-  const steps = (t?.steps ?? []).filter((s) => !hasCancelStep || s.state === "completed" || s.state === "cancelled")
+  const steps = t?.steps ?? []
   // As in the app: paying in cash shows the timeline right away; other methods show payment instructions until paid.
   // Cancelled or expired: the timeline stays, ending in the cancel step (the app's hasCancelledTrackingSteps).
   const showTimeline = steps.length > 0 && (closed ? hasCancelStep : payCash || !awaiting)
@@ -286,7 +286,8 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
         <div className="bn-stack">
           {showTimeline && t && (
             <>
-              {place && <ConfirmBox id={c.RequestId ?? t.requestId} />}
+              {/* the app shows the confirmation number above the timeline for every bank-notes order */}
+              <ConfirmBox id={c.RequestId ?? t.requestId ?? refId} />
               <Timeline steps={steps} place={place} />
               {c.HasHandoverReceipt && (
                 <div className="bn-tl-footer">
@@ -367,7 +368,7 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
           {!awaiting && !closed && !showTimeline && !d.Notices.length && <p className="bn-muted">We'll email you at each step of your order.</p>}
         </div>
       ) : (
-        <OrderDetails d={d} place={place} />
+        <OrderDetails d={d} place={place} refId={refId} />
       )}
 
       {tab === "updates" && (paidLine || showNotPaid) && !showUpload && paidRow}
@@ -475,8 +476,9 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
 }
 
 /** Confirmation number: the guest shows it at the branch desk. */
-function ConfirmBox({ id }: { id: string }) {
-  if (!id) return null
+function ConfirmBox({ id }: { id: string | null | undefined }) {
+  // the app's isUsableConfirmationNumber
+  if (!id?.trim() || /^(undefined|null)$/i.test(id.trim())) return null
   return (
     <div className="bn-confirmbox">
       <div>
@@ -501,12 +503,25 @@ function stepDate(iso: string | null): string {
   return `${day} | ${time}`
 }
 
+/**
+ * The app's resolveStepTimestamp: completedAt ?? startedAt ?? timestamp; none for the step in progress, except the
+ * step a cancel stopped (the next one is cancelled), which shows when it started.
+ */
+function stepStamp(s: TrackingStep, next?: TrackingStep): string | null {
+  if (s.state === "current" && next?.state !== "cancelled") return null
+  return s.completedAt ?? s.startedAt ?? s.timestamp ?? null
+}
+
 /** The publicTracking steps: completed = green check, current = yellow, pending = grey, cancelled = red. */
 function Timeline({ steps, place }: { steps: TrackingStep[]; place: Place | null }) {
   return (
     <ol className="bn-timeline">
       {steps.map((s, i) => {
         const next = steps[i + 1]
+        const stamp = stepDate(stepStamp(s, next))
+        // As the app: the action shows on current and completed steps; a description equal to the label is skipped.
+        const showAction = !!s.action && (s.state === "current" || s.state === "completed")
+        const desc = s.description?.trim() && s.description.trim().toLowerCase() !== s.label.trim().toLowerCase() ? s.description.trim() : ""
         return (
           <li key={s.key + i} className={`is-${s.state}`}>
             <span className="bn-tl-dot" aria-hidden>
@@ -518,7 +533,7 @@ function Timeline({ steps, place }: { steps: TrackingStep[]; place: Place | null
                 {/* "Cash Paid • at Toronto DT branch Hours & Map", then the date: the link follows the title inline. */}
                 <span className="bn-tl-title">
                   <b>{s.label}</b>
-                  {s.action && (
+                  {showAction && s.action && (
                     <>
                       {" "}
                       {place ? (
@@ -531,9 +546,9 @@ function Timeline({ steps, place }: { steps: TrackingStep[]; place: Place | null
                     </>
                   )}
                 </span>
-                {(s.state === "completed" || s.state === "cancelled") && s.timestamp && <small>{stepDate(s.timestamp)}</small>}
+                {stamp && <small>{stamp}</small>}
               </div>
-              {s.description && s.state !== "pending" && <p>{s.description}</p>}
+              {desc && <p>{desc}</p>}
             </div>
           </li>
         )
@@ -542,90 +557,154 @@ function Timeline({ steps, place }: { steps: TrackingStep[]; place: Place | null
   )
 }
 
-/** "Wednesday, 20 Jan 2026 • 20:30" */
+/** The app's formatRequestDate: "Wednesday 20 Jan 2026 • 20:30". */
 function requestDate(iso: string | null): string {
-  if (!iso) return "—"
-  const t = new Date(iso)
-  if (Number.isNaN(t.getTime())) return iso
-  const day = t.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short", year: "numeric" }).replace(/^(\w+) /, "$1, ")
-  const time = t.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false })
+  if (!iso?.trim()) return ""
+  const t = new Date(iso.trim())
+  if (Number.isNaN(t.getTime())) return iso.trim()
+  const day = t.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short", year: "numeric" })
+  const time = t.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }).slice(0, 5)
   return `${day} • ${time}`
 }
 
-function OrderDetails({ d, place }: { d: DetailsResponse; place: Place | null }) {
+/** The app's formatReceiverPhone: "+1 (647) 343 1011" for North America, international format elsewhere. */
+function branchPhone(v: string): string {
+  const p = parsePhoneNumberFromString(v)
+  if (!p || !p.isValid()) return v
+  if (p.countryCallingCode !== "1") return p.formatInternational()
+  return `+${p.countryCallingCode} ${p.formatNational().replace(/-/g, " ")}`
+}
+
+/** The app's resolveBankNotesLocationSectionKind → the location card's title. */
+function locationTitle(kind: string | null | undefined): string {
+  const k = String(kind ?? "").trim().toUpperCase().replace(/[\s-]+/g, "_")
+  const pickup = k.includes("PICKUP") || k.includes("PICK_UP")
+  const dropoff = k.includes("DROPOFF") || k.includes("DROP_OFF") || k.includes("DROP")
+  if (pickup && dropoff) return "Pickup / Drop-off Location Details"
+  if (dropoff) return "Drop-off Location Details"
+  return "Pickup Location Details"
+}
+
+/**
+ * The Details tab, as the app's BankNotesDetailsPanel (getDetails): Conversion Details in two columns, Receiver
+ * Details (name, the bank account when cash goes to a bank account, the note), the location, the ID reminder.
+ * Every section shows for every paying method (E-Transfer included), whatever the order's status.
+ */
+function OrderDetails({ d, place, refId }: { d: DetailsResponse; place: Place | null; refId: string }) {
   const c = d.ConversionDetails
   const r = d.ReceiverDetails
   const loc = d.LocationDetails
+  const rate = rateText(c.FromCurrency, c.ToCurrency, c.Rate) || c.CalculatedRate?.trim() || "—"
+  const date = requestDate(c.RequestDate)
+  const receiverName = (r?.FullName || r?.SenderDetails?.FullName || "").trim()
+  const note = (r?.AdditionalRequest ?? "").trim()
+  // the app's isCashToOnlineBankTransfer: cash paid in, received to a wire or EFT bank account
+  const cashToBank = isCash(c.PayingMethod) && /wire|eft/i.test(`${c.ReceivingMethod ?? ""} ${c.ReceivingMethodLabel ?? ""}`)
+  const bankAccount = cashToBank ? (r?.BankAccount ?? "").trim() : null
+  const address = (loc?.Address || place?.address || place?.label || "").trim()
+  const contact = (loc?.BranchContact || place?.phone || "").trim()
+  const showLocation = !!loc && !!(address || contact || loc.HoursAndMapUrl?.trim() || place)
   return (
-    <div className="bn-stack">
-      {c.RequestId && loc && <ConfirmBox id={c.RequestId} />}
+    <div className="bn-details">
+      <ConfirmBox id={c.RequestId ?? refId} />
 
-      <GridCard title="Conversion Details">
-        <Cell k="You pay" v={`${c.FromCurrency} ${money(c.FromAmount)}`} big />
-        <Cell k="You get" v={`${c.ToCurrency} ${money(c.ToAmount)}`} big />
-        <Cell k="Exchange rate" v={c.CalculatedRate} />
-        <Cell k="Request date" v={requestDate(c.RequestDate)} />
-        <Cell k="Paying method" v={c.PayingMethodLabel} />
-        <Cell k="Receiving method" v={c.ReceivingMethodLabel} />
-        <Cell k="Purpose of transaction" v={c.PurposeOfTransaction} />
-        <Cell k="Source of funds" v={c.SourceOfFund} />
-      </GridCard>
+      <DetailsCard title="Conversion Details">
+        <div className="bn-dgrid">
+          <div className="bn-dcol">
+            <DetailsField k="You pay" v={`${c.FromCurrency} ${money(c.FromAmount)}`} className="is-pay" />
+            <DetailsField k="Exchange rate" v={rate} />
+            {c.PayingMethodLabel?.trim() && <DetailsField k="Paying method" v={c.PayingMethodLabel} />}
+            {c.PurposeOfTransaction?.trim() && <DetailsField k="Purpose" v={c.PurposeOfTransaction.trim()} />}
+          </div>
+          <div className="bn-dcol">
+            <DetailsField k="You get" v={`${c.ToCurrency} ${money(c.ToAmount)}`} className="is-get" />
+            {date && <DetailsField k="Request date" v={date} />}
+            {c.ReceivingMethodLabel?.trim() && <DetailsField k="Receiving method" v={c.ReceivingMethodLabel} />}
+          </div>
+        </div>
+      </DetailsCard>
 
-      <GridCard title="Receiver Details">
-        <Cell k="Name" v={r.FullName} />
-        <Cell k="Phone number" v={phoneFromApi(r.PhoneNumber)} />
-        <Cell k="Email address" v={r.Email} />
-        <Cell k="Bank account" v={r.BankAccount} />
-        <Cell k="Bank country" v={r.BankAccountCountry} />
-        <Cell k="Pickup timing" v={r.PickupTimingInstruction} />
-      </GridCard>
+      {r && (
+        <DetailsCard title="Receiver Details">
+          <div className="bn-dgrid bn-dgrid-even">
+            <div className="bn-dcol">
+              <DetailsField k="Receiver's name" v={receiverName || "—"} />
+              {bankAccount != null && (
+                <DetailsField
+                  k="Bank account"
+                  v={
+                    bankAccount ? (
+                      <span className="bn-dflag">
+                        <Flag currency={c.ToCurrency} />
+                        <span>{bankAccount}</span>
+                      </span>
+                    ) : (
+                      "-"
+                    )
+                  }
+                />
+              )}
+            </div>
+            <DetailsField k="Note" v={note || "-"} />
+          </div>
+        </DetailsCard>
+      )}
 
-      {loc && (
-        <GridCard title="Location details">
-          {/* Two columns, as the design: "872 Route 13, Toronto, Canada • Hours & Map" | the branch's number */}
-          <Cell
-            k="Selected location"
-            v={
-              <>
-                {loc.Address || loc.Label || loc.Value}
-                {place && (
+      {showLocation && (
+        <DetailsCard title={locationTitle(loc?.Kind)}>
+          <div className="bn-dgrid bn-dgrid-loc">
+            {address && (
+              <DetailsField
+                k="Selected location"
+                v={
                   <>
-                    {" • "}
-                    <HoursMapLink place={place} />
+                    {address}
+                    {place && (
+                      <>
+                        <span className="bn-ddot">{" • "}</span>
+                        <HoursMapLink place={place} />
+                      </>
+                    )}
                   </>
-                )}
-              </>
-            }
-          />
-          <Cell k="Contact number" v={phoneFromApi(loc.BranchContact) || "—"} />
-        </GridCard>
+                }
+              />
+            )}
+            {contact && <DetailsField k="Contact number" v={branchPhone(contact)} />}
+            {!address && place && <DetailsField k="Hours & Map" v={<HoursMapLink place={place} />} />}
+          </div>
+        </DetailsCard>
       )}
 
-      {loc && (
-        <Notice tone="warning" icon="WarningCircle" title="Bring a valid ID Card" large>
-          Please make sure to bring a valid government issued ID with you to the branch. We need it for verification
-          purposes before completing your transaction.
-        </Notice>
-      )}
+      <div className="bn-idcard">
+        <div className="bn-idcard-head">
+          <PiWarningCircle size={24} aria-hidden />
+          <b>Bring a government Issued ID</b>
+        </div>
+        <p>
+          Make sure to bring a valid government Issued ID when you get to the location. We need it for identifying you
+          before collecting the cash.
+        </p>
+      </div>
     </div>
   )
 }
 
-function GridCard({ title, children }: { title: string; children: ReactNode }) {
+/** The app's DetailsCard: grey title bar over a light body. */
+function DetailsCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="bn-gcard">
+    <section className="bn-dcard">
       <h3>{title}</h3>
-      <div className="bn-gcard-grid">{children}</div>
+      <div className="bn-dcard-body">{children}</div>
     </section>
   )
 }
 
-function Cell({ k, v, big, wide }: { k: string; v: ReactNode; big?: boolean; wide?: boolean }) {
-  if (v == null || v === "") return null
+/** The app's DetailsField: grey label, semibold value. */
+function DetailsField({ k, v, className }: { k: string; v: ReactNode; className?: string }) {
   return (
-    <div className={`bn-payfield${wide ? " is-wide" : ""}`}>
+    <div className={`bn-dfield${className ? ` ${className}` : ""}`}>
       <small>{k}</small>
-      <b className={big ? "bn-big" : undefined}>{v}</b>
+      <b>{v}</b>
     </div>
   )
 }

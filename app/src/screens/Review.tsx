@@ -26,11 +26,10 @@ import {
   type Choices,
   type Customer,
 } from "../lib/booking"
-import { asset } from "../config"
 import { phoneLabel } from "../lib/phone"
 import { placeFromOption } from "../lib/places"
 import { RichText } from "../lib/text"
-import { Alert, Btn, HoursMapLink, MethodIcon, Modal, Notice, TextInput, TimerPill } from "../ui"
+import { Alert, Btn, HoursMapLink, InteracLogo, MethodIcon, Modal, Notice, TextInput, TimerPill } from "../ui"
 
 type Props = {
   booking: CreateResponse
@@ -109,7 +108,7 @@ export function Review(p: Props) {
       type="email"
       autoComplete="email"
       maxLength={100}
-      icon={<img src={asset("media/interac.png")} alt="" className="bn-ico-interac" />}
+      icon={<InteracLogo className="bn-ico-interac" />}
       value={guestValue(INTERAC_EMAIL, ch, c)}
       onChange={(v) => setField(INTERAC_EMAIL, v)}
       error={showErr(INTERAC_EMAIL)}
