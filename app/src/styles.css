@@ -522,12 +522,12 @@ body.bn-locked { overflow: hidden; }
 
 /* ── Upload box (the app's UploadFiles, compactAdd) ──
    The box is transparent, as in the app; the file
-   chips here are #F5F5F5 (design). */
+   chips here are #EEEEEE, a little greyer than the design's #F5F5F5 so they show on the #F4F4F4 page. */
 .bn-uf-zone { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 80px; padding: 16px; border: 2px dashed #d1d5db; border-radius: 8px; background: transparent; cursor: pointer; transition: border-color .15s, background .15s; }
 .bn-uf-zone.is-over { border-color: #3b82f6; background: #eff6ff; }
 .bn-uf-zone.is-disabled { border-color: #f3f4f6; cursor: default; }
 .bn-uf-zone input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.bn-uf-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 8px 12px 8px 8px; border-radius: 999px; background: #f5f5f5; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+.bn-uf-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 8px 12px 8px 8px; border-radius: 999px; background: #eeeeee; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
 .bn-uf-chip.is-saved { padding-right: 8px; }
 .bn-uf-ext { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #d1d5db; color: #141414; font-size: 9px; line-height: 1; font-weight: 400; }
 .bn-uf-text { display: flex; flex-direction: column; min-width: 0; max-width: 128px; }

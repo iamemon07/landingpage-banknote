@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.7.3
+Stable tag: 0.7.4
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -18,8 +18,11 @@ Book foreign bank notes from the website without an account, connected to the Re
 
 == Changelog ==
 
+= 0.7.4 =
+* Version number only: no changes since 0.7.3.
+
 = 0.7.3 =
-* Version number only: no changes since 0.7.2.
+* Receipt upload: the file pills are a little greyer (#EEEEEE instead of #F5F5F5) so they show better on the page.
 
 = 0.7.2 =
 * Support chat: the launcher circle keeps its avatar photo while the chat is open (the chat script otherwise turns it into a dark circle with an arrow); clicking it still minimizes the chat.
