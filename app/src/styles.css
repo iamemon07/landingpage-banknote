@@ -138,6 +138,7 @@ body.bn-locked { overflow: hidden; }
 /* summary card */
 .bn-summary { background: #fff; border: 1px solid var(--bn-line); border-radius: var(--bn-radius); padding: 14px; }
 .bn-summary-top { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; background: var(--bn-soft); border-radius: 12px; padding: 20px; }
+.bn-summary-adjust { display: block; margin-top: 6px; padding: 0; border: 0; background: none; font-size: 15px; font-weight: 500; color: var(--bn-link) !important; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .bn-summary-top b { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .bn-label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .bn-lines { margin: 0; padding: 12px 8px 4px; display: grid; gap: 8px; }
@@ -175,7 +176,7 @@ body.bn-locked { overflow: hidden; }
 .bn-star { color: #e23a4a; white-space: pre; }
 .bn-ico { display: grid; place-items: center; color: #3a3a3a; flex: none; }
 /* the Interac logo as a field icon (Review's Interac email) */
-.bn-ico .bn-ico-interac { width: 20px; height: 20px; border-radius: 3px; }
+.bn-ico .bn-ico-interac { width: 20px; height: 20px; }
 .bn-chev { flex: none; color: #3a3a3a; }
 .bn-select-value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* phone: the country-code pill (react-select; its styles are in ui.tsx, after the app's DynamicPhoneNumber) */
@@ -231,7 +232,9 @@ body.bn-locked { overflow: hidden; }
 .bn-method-logo .bn-interac { width: 40px; height: 40px; }
 .bn-method:disabled .bn-method-logo { opacity: .5; filter: grayscale(1); }
 /* The Interac logo (ui.tsx InteracLogo): a fixed box, the whole logo fitted inside (never cropped or squeezed). */
-.bn-interac { display: block; flex: none; width: 44px; height: 44px; min-width: 0; max-width: none; background-position: center; background-repeat: no-repeat; background-size: contain; }
+/* Third-party trademark: shown exactly as supplied. The PNG carries its own rounded corners and white keyline,
+   so never give it a border-radius, overflow clip or cover sizing: any of those trims the keyline at the corners. */
+.bn-interac { display: block; flex: none; border-radius: 0 !important; width: 44px; height: 44px; min-width: 0; max-width: none; background-position: center; background-repeat: no-repeat; background-size: contain; }
 .bn-method-text { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
 .bn-method-text > b { font-size: 20px; line-height: 28px; font-weight: 700; color: #141414; }
 .bn-method-text small { font-size: 12px; line-height: 16px; color: #4c4c4c; }
@@ -306,7 +309,7 @@ body.bn-locked { overflow: hidden; }
 .bn-rv-payico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: #c4a15a; flex: none; overflow: hidden; }
 .bn-rv-payico .bn-interac { width: 40px; height: 40px; }
 .bn-rv-paylogo { display: block; flex: none; width: 48px; height: 48px; }
-.bn-rv-paylogo .bn-interac { width: 48px; height: 48px; border-radius: 6px; }
+.bn-rv-paylogo .bn-interac { width: 48px; height: 48px; }
 .bn-rv-paytext { display: grid; gap: 4px; min-width: 0; }
 .bn-rv-paytext > b { font-size: 18px; line-height: 26px; font-weight: 600; color: #4d3b00; }
 .bn-rv-paytext small { font-size: 14px; line-height: 20px; color: #8a6a2f; }
@@ -373,7 +376,7 @@ body.bn-locked { overflow: hidden; }
 .bn-cancelpay-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .bn-cancelpay-actions .bn-btn { min-height: 44px; height: 44px; padding: 0 20px; }
 .bn-cancelpay-terms { font-size: 14px; color: var(--bn-ink); text-decoration: underline; }
-.bn-tl-footer { display: flex; justify-content: flex-end; margin-top: 12px; }
+.bn-tl-footer { display: flex; justify-content: flex-start; margin-top: 12px; }
 @media (max-width: 480px) { .bn-cancelpay-actions .bn-btn { flex: 1; } .bn-cancelpay-terms { width: 100%; text-align: center; } }
 
 /* ── notices with an icon / Interac logo ── */
@@ -384,7 +387,7 @@ body.bn-locked { overflow: hidden; }
 .bn-notice-glyph { display: grid; place-items: center; align-self: start; padding-top: 1px; }
 /* the Interac logo: the app's h-20 w-24 box with the whole 80px logo centred in it */
 .bn-notice-logo { display: flex; align-items: center; justify-content: center; flex: none; width: 96px; height: 80px; }
-.bn-notice-logo .bn-interac { width: 80px; height: 80px; border-radius: 10px; }
+.bn-notice-logo .bn-interac { width: 80px; height: 80px; }
 .bn-notice-main { display: grid; gap: 12px; min-width: 0; }
 .bn-notice-info .bn-notice-body { color: var(--bn-blue); }
 /* "Bring a valid ID Card" on the Details tab */

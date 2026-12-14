@@ -4,7 +4,7 @@ import type { CreateResponse } from "../api/types"
 import { money, rateText } from "../lib/booking"
 import { Flag } from "../ui"
 
-export function Summary({ booking, rate, pay, get }: { booking: CreateResponse; rate?: string; pay: number; get: number }) {
+export function Summary({ booking, rate, pay, get, onAdjust }: { booking: CreateResponse; rate?: string; pay: number; get: number; onAdjust?: () => void }) {
   const from = booking.FromCurrency
   const to = booking.ToCurrency
   return (
@@ -18,6 +18,12 @@ export function Summary({ booking, rate, pay, get }: { booking: CreateResponse; 
             <Flag currency={from} />
             {from} {money(pay)}
           </b>
+          {/* whole bank notes only: the same "Adjust the amount again" as Review & Submit */}
+          {onAdjust && (
+            <button type="button" className="bn-summary-adjust" onClick={onAdjust}>
+              Adjust the amount again
+            </button>
+          )}
         </div>
         <div>
           <span className="bn-label">

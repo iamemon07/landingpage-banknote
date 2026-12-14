@@ -3,11 +3,12 @@
 // Every method, location and extra field comes from the booked request (API create), nothing is hard-coded.
 import { Circle as PiCircle, RadioButton as PiRadioButton } from "@phosphor-icons/react"
 import { Mail, MapPin, Package, User } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { api } from "../api/client"
 import type { CreateResponse, Instruction, InstructionField } from "../api/types"
 import { RLBN } from "../config"
 import {
+  alignmentChoices,
   chosenAmounts,
   EMAIL_RE,
   customerCountry,
@@ -39,6 +40,7 @@ type Props = {
   onChoices: (c: Choices) => void
   onAgreed: (v: boolean) => void
   onCreate: () => void
+  onAdjust: () => void
   onCancel: () => void
   onExpired: () => void
   focusPaying?: boolean
@@ -73,8 +75,13 @@ export function Details(p: Props) {
   const { booking, customer: c, choices: ch } = p
   // Errors show for a field once the guest has left it, so an untouched form isn't all red.
   const [seen, setSeen] = useState<Set<string>>(() => new Set())
-  const markSeen = (name: string | undefined) => name && !seen.has(name) && setSeen(new Set(seen).add(name))
+  // functional update: browser autofill fills several fields in one go, and each must stay marked
+  const markSeen = (name: string | undefined) => {
+    if (name) setSeen((s) => (s.has(name) ? s : new Set(s).add(name)))
+  }
   const [account, setAccount] = useState<"" | "exists">("")
+  // the email last sent to emailExists, so autofill + blur don't ask twice and a late answer for an old email is ignored
+  const emailAsked = useRef("")
   const payRef = useRef<HTMLDivElement>(null)
 
   const foreign = findInstruction(booking.ForeignInstructions, ch.receivingId)
@@ -106,14 +113,28 @@ export function Details(p: Props) {
   const setC = (k: keyof Customer) => (v: string) => p.onCustomer({ ...c, [k]: v })
   const setField = (name: string, v: string) => p.onChoices({ ...ch, fieldValues: { ...ch.fieldValues, [name]: v } })
 
-  async function checkEmail() {
-    const email = c.email.trim()
-    if (!EMAIL_RE.test(email)) return
+  async function checkEmail(value: string = c.email) {
+    const email = value.trim()
+    if (!EMAIL_RE.test(email) || email === emailAsked.current) return
+    emailAsked.current = email
     try {
-      setAccount((await api.emailExists(email)).exists ? "exists" : "")
+      const { exists } = await api.emailExists(email)
+      if (emailAsked.current === email) setAccount(exists ? "exists" : "")
     } catch {
-      setAccount("") // a convenience only; never blocks the booking
+      if (emailAsked.current === email) setAccount("") // a convenience only; never blocks the booking
     }
+  }
+
+  // Browser autofill / a picked suggestion fills fields the guest never types in or leaves, so no blur fires:
+  // treat such a fill like leaving the field (show its check, look the email up). Typing still waits for blur.
+  function onFilled(e: FormEvent<HTMLDivElement>) {
+    const el = e.target as HTMLInputElement
+    if (!el.name || !("value" in el)) return
+    const kind = (e.nativeEvent as InputEvent).inputType
+    const filled = document.activeElement !== el || !kind || kind === "insertReplacementText"
+    if (!filled) return
+    markSeen(el.name)
+    if (el.name === "email") void checkEmail(el.value)
   }
 
   const receivingOptions: DropOption[] = booking.ForeignInstructions.map((i) => ({
@@ -136,8 +157,8 @@ export function Details(p: Props) {
       </div>
 
       <div className="bn-cols">
-        <div className="bn-form" onBlur={(e) => markSeen((e.target as HTMLInputElement).name)}>
-          <Summary booking={booking} rate={p.rate} pay={pay} get={get} />
+        <div className="bn-form" onBlur={(e) => markSeen((e.target as HTMLInputElement).name)} onChange={onFilled}>
+          <Summary booking={booking} rate={p.rate} pay={pay} get={get} onAdjust={alignmentChoices(booking) ? p.onAdjust : undefined} />
 
           <h2 className="bn-h2">Details</h2>
           {soleForeign != null ? (
@@ -182,9 +203,10 @@ export function Details(p: Props) {
                   value={c.email}
                   onChange={(v) => {
                     setAccount("")
+                    emailAsked.current = ""
                     setC("email")(v)
                   }}
-                  onBlur={checkEmail}
+                  onBlur={() => void checkEmail()}
                   error={show("email")}
                 />
               </div>

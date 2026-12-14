@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.7.4
+Stable tag: 0.8.2
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,20 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 0.8.2 =
+* Order page: "Payment Receipt" sits on the left, under the last timeline step (e.g. "Cash Paid"), as in the app.
+
+= 0.8.1 =
+* Version number only: no changes since 0.8.0.
+
+= 0.8.0 =
+* Booking page: "Adjust the amount again" under the Pay amount, the same whole-note popup as Review & Submit.
+* Browser autofill / picked suggestions now run the same checks as typing: the email account lookup and the field validation (phone, email, names) fire for fields the browser filled, without the guest having to click into and out of them.
+* Interac logo: no longer rounded by our CSS, so its white keyline is never trimmed at the corners (notice, Review tile, Interac email field). The trademark shows exactly as supplied.
+* Order page: the title is always "Thanks for submitting your order!" while the order is open (paid, funded, ready, completed); "We're checking your payment", "Your cash is ready for pickup" and "Your order is complete" (not in the design) are gone.
+* Order page: "You marked this transaction as paid on …" goes away once funding is done, as in the design.
+* Order page, Details tab: Receiver Details and the location card always show for every paying method (E-Transfer included) and status (cancelled, expired); a value the API leaves out shows "—" instead of the card disappearing.
 
 = 0.7.4 =
 * Version number only: no changes since 0.7.3.

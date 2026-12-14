@@ -242,6 +242,7 @@ export function App() {
             setFocusPaying(false)
             setStep("review")
           }}
+          onAdjust={() => setAdjust("review")}
           onCancel={() => askLeave(null)}
           onExpired={onExpired}
         />

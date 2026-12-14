@@ -15,12 +15,14 @@ import { SafeHtml } from "../lib/text"
 import { Alert, Btn, copyText, CopyButton, Flag, HoursMapLink, Modal, Notice, OrderSkeleton, Toast } from "../ui"
 import { CancelPaymentModal, markedPaidText, ReceiptPicker, ReceiptPromptModal } from "./OrderActions"
 
+// The design keeps one title for the whole life of an order (submitted, paid, funded, ready, completed).
+// Only a cancelled / expired order has its own (the design's closed state).
+const SUBMITTED = "Thanks for submitting your order!"
 const TITLES: Record<StatusView, string> = {
-  awaiting_payment: "Thanks for submitting your order!",
-  in_review: "We're checking your payment",
-  ready: "Your cash is ready for pickup",
-  completed: "Your order is complete",
-  // The design's closed state, for a cancelled order and an expired one alike.
+  awaiting_payment: SUBMITTED,
+  in_review: SUBMITTED,
+  ready: SUBMITTED,
+  completed: SUBMITTED,
   cancelled: "Your cash order is canceled!",
   expired: "Your cash order is canceled!",
 }
@@ -224,7 +226,8 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
   const showPaid = pendingClient && !payCash && !markedPaid && !receipts.length && !closed
   const showNotPaid = pendingClient && !!markedPaid && !receipts.length && !payCash
   const showUpload = wireOrBill && !finished && !fundingDone && (!!markedPaid || receipts.length > 0 || !pendingClient)
-  const paidLine = markedPaid && !payCash && !finished ? markedPaidText(markedPaid) : ""
+  // As the design: the line goes once the funds are received (Funded), not only when the order is closed.
+  const paidLine = markedPaid && !payCash && !finished && !fundingDone ? markedPaidText(markedPaid) : ""
   /** "You marked this transaction as paid on …" with "I Have Not Paid" on its right. */
   const paidRow = (
     <div className="bn-paidrow">
@@ -269,8 +272,7 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
 
       <div className="bn-thanks">
         <img src={asset("media/hand.png")} alt="" width={72} height={72} />
-        {/* Marked as paid but not yet received: still "Thanks for submitting your order!", as the design shows. */}
-        <h2>{TITLES[status === "in_review" && pendingClient ? "awaiting_payment" : status]}</h2>
+        <h2>{TITLES[status]}</h2>
       </div>
 
       <div className="bn-tabs" role="tablist">
@@ -288,14 +290,17 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
             <>
               {/* the app shows the confirmation number above the timeline for every bank-notes order */}
               <ConfirmBox id={c.RequestId ?? t.requestId ?? refId} />
-              <Timeline steps={steps} place={place} />
-              {c.HasHandoverReceipt && (
-                <div className="bn-tl-footer">
-                  <Btn variant="outline" size="sm" onClick={() => download("receipt")} busy={busy === "receipt"}>
-                    <Download size={16} /> Payment Receipt
-                  </Btn>
-                </div>
-              )}
+              <Timeline
+                steps={steps}
+                place={place}
+                lastStepFooter={
+                  c.HasHandoverReceipt ? (
+                    <Btn variant="outline" size="sm" onClick={() => download("receipt")} busy={busy === "receipt"}>
+                      <Download size={16} /> Payment Receipt
+                    </Btn>
+                  ) : null
+                }
+              />
             </>
           )}
 
@@ -513,7 +518,8 @@ function stepStamp(s: TrackingStep, next?: TrackingStep): string | null {
 }
 
 /** The publicTracking steps: completed = green check, current = yellow, pending = grey, cancelled = red. */
-function Timeline({ steps, place }: { steps: TrackingStep[]; place: Place | null }) {
+/** lastStepFooter: under the last step's text, as the app's PaymentTrackingTimeline (Payment Receipt). */
+function Timeline({ steps, place, lastStepFooter }: { steps: TrackingStep[]; place: Place | null; lastStepFooter?: ReactNode }) {
   return (
     <ol className="bn-timeline">
       {steps.map((s, i) => {
@@ -549,6 +555,7 @@ function Timeline({ steps, place }: { steps: TrackingStep[]; place: Place | null
                 {stamp && <small>{stamp}</small>}
               </div>
               {desc && <p>{desc}</p>}
+              {!next && lastStepFooter && <div className="bn-tl-footer">{lastStepFooter}</div>}
             </div>
           </li>
         )
@@ -603,7 +610,10 @@ function OrderDetails({ d, place, refId }: { d: DetailsResponse; place: Place | 
   const bankAccount = cashToBank ? (r?.BankAccount ?? "").trim() : null
   const address = (loc?.Address || place?.address || place?.label || "").trim()
   const contact = (loc?.BranchContact || place?.phone || "").trim()
-  const showLocation = !!loc && !!(address || contact || loc.HoursAndMapUrl?.trim() || place)
+  // Every order shows every card, whatever the paying method (E-Transfer included) or status (cancelled, expired):
+  // a section the API leaves out shows "—" instead of disappearing. Location: whenever a side is cash (a branch is
+  // involved); an all-bank order has no location at all.
+  const showLocation = !!loc || isCash(c.PayingMethod) || isCash(c.ReceivingMethod)
   return (
     <div className="bn-details">
       <ConfirmBox id={c.RequestId ?? refId} />
@@ -624,42 +634,40 @@ function OrderDetails({ d, place, refId }: { d: DetailsResponse; place: Place | 
         </div>
       </DetailsCard>
 
-      {r && (
-        <DetailsCard title="Receiver Details">
-          <div className="bn-dgrid bn-dgrid-even">
-            <div className="bn-dcol">
-              <DetailsField k="Receiver's name" v={receiverName || "—"} />
-              {bankAccount != null && (
-                <DetailsField
-                  k="Bank account"
-                  v={
-                    bankAccount ? (
-                      <span className="bn-dflag">
-                        <Flag currency={c.ToCurrency} />
-                        <span>{bankAccount}</span>
-                      </span>
-                    ) : (
-                      "-"
-                    )
-                  }
-                />
-              )}
-            </div>
-            <DetailsField k="Note" v={note || "-"} />
+      <DetailsCard title="Receiver Details">
+        <div className="bn-dgrid bn-dgrid-even">
+          <div className="bn-dcol">
+            <DetailsField k="Receiver's name" v={receiverName || "—"} />
+            {bankAccount != null && (
+              <DetailsField
+                k="Bank account"
+                v={
+                  bankAccount ? (
+                    <span className="bn-dflag">
+                      <Flag currency={c.ToCurrency} />
+                      <span>{bankAccount}</span>
+                    </span>
+                  ) : (
+                    "-"
+                  )
+                }
+              />
+            )}
           </div>
-        </DetailsCard>
-      )}
+          <DetailsField k="Note" v={note || "-"} />
+        </div>
+      </DetailsCard>
 
       {showLocation && (
         <DetailsCard title={locationTitle(loc?.Kind)}>
           <div className="bn-dgrid bn-dgrid-loc">
-            {address && (
+            {(address || !place) && (
               <DetailsField
                 k="Selected location"
                 v={
                   <>
-                    {address}
-                    {place && (
+                    {address || "—"}
+                    {address && place && (
                       <>
                         <span className="bn-ddot">{" • "}</span>
                         <HoursMapLink place={place} />
@@ -669,7 +677,7 @@ function OrderDetails({ d, place, refId }: { d: DetailsResponse; place: Place | 
                 }
               />
             )}
-            {contact && <DetailsField k="Contact number" v={branchPhone(contact)} />}
+            <DetailsField k="Contact number" v={contact ? branchPhone(contact) : "—"} />
             {!address && place && <DetailsField k="Hours & Map" v={<HoursMapLink place={place} />} />}
           </div>
         </DetailsCard>
