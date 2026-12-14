@@ -403,7 +403,7 @@ body.bn-locked { overflow: hidden; }
 }
 
 /* ── order Details tab: the app's BankNotesDetailsPanel (flex-col gap-[28px] pt-6) ── */
-.bn-details { display: grid; gap: 28px; padding-top: 8px; }
+.bn-details { display: grid; gap: 28px; }
 /* DetailsCard: rounded-xl border #DEE0E0; title bar #EEEEEE px-5 py-3 (sm, medium, #616161); body #FAFAFA px-5 py-5 */
 .bn-dcard { border: 1px solid #dee0e0; border-radius: 12px; overflow: hidden; }
 .bn .bn-dcard h3 { margin: 0; padding: 12px 20px; background: #eee; font-size: 14px; line-height: 20px; font-weight: 500; color: #616161; letter-spacing: 0; }

@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 0.8.2
+Stable tag: 1.0.0
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,9 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 1.0.0 =
+* Order page: the confirmation number box no longer jumps when switching between the Updates and Details tabs.
 
 = 0.8.2 =
 * Order page: "Payment Receipt" sits on the left, under the last timeline step (e.g. "Cash Paid"), as in the app.
