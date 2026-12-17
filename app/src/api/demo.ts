@@ -440,7 +440,7 @@ function tracking(s: Stored): TrackingResponse {
             ? [pend("BANK_NOTES_PREPARATION", "Bank Notes Preparation"), pend("PICKUP", `Pickup • at ${where}`)]
             : [pend("TRANSFER_VERIFICATION", "Transfer Verification"), pend("PAYOUT_PROCESS", "Payout Process")]),
         ]
-  // Completed (buying notes, cash pickup): every step done, the pickup step with its Hours & Map link.
+  // Completed (buying notes, cash pickup): every step done (the timeline hides Hours & Map once picked up).
   if (s.status === "Completed" && flow === "OTHER_TO_CASH") {
     steps.splice(
       0,

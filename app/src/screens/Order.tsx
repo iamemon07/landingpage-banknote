@@ -526,7 +526,9 @@ function Timeline({ steps, place, lastStepFooter }: { steps: TrackingStep[]; pla
         const next = steps[i + 1]
         const stamp = stepDate(stepStamp(s, next))
         // As the app: the action shows on current and completed steps; a description equal to the label is skipped.
-        const showAction = !!s.action && (s.state === "current" || s.state === "completed")
+        // Not on the completed pickup ("Cash Paid"): the cash is already picked up, so Hours & Map is redundant.
+        const pickedUp = s.key === "PICKUP" && s.state === "completed"
+        const showAction = !!s.action && !pickedUp && (s.state === "current" || s.state === "completed")
         const desc = s.description?.trim() && s.description.trim().toLowerCase() !== s.label.trim().toLowerCase() ? s.description.trim() : ""
         return (
           <li key={s.key + i} className={`is-${s.state}`}>
@@ -536,7 +538,7 @@ function Timeline({ steps, place, lastStepFooter }: { steps: TrackingStep[]; pla
             {next && <span className={`bn-tl-line${s.state === "completed" && next.state !== "pending" ? " is-solid" : ""}`} aria-hidden />}
             <div className="bn-tl-body">
               <div className="bn-tl-head">
-                {/* "Cash Paid • at Toronto DT branch Hours & Map", then the date: the link follows the title inline. */}
+                {/* "Cash Received • at Toronto DT branch Hours & Map", then the date: the link follows the title inline. */}
                 <span className="bn-tl-title">
                   <b>{s.label}</b>
                   {showAction && s.action && (
