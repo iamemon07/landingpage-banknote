@@ -334,8 +334,6 @@ body.bn-locked { overflow: hidden; }
 .bn-order { max-width: 640px; margin: 0 auto; display: grid; gap: 20px; }
 .bn-order-top { display: flex; align-items: center; gap: 16px; }
 .bn-order-top h1 { font-size: 24px; flex: 1; }
-.bn-round { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--bn-line); background: transparent; display: grid; place-items: center; color: var(--bn-ink) !important; }
-.bn-round:hover { border-color: #cfcfcf; background: rgba(0, 0, 0, .03); }
 .bn-thanks { display: grid; justify-items: center; gap: 12px; text-align: center; margin-top: 8px; }
 .bn-thanks h2 { font-size: 26px; }
 .bn-tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--bn-line); }

@@ -1,7 +1,7 @@
 // The order page (?ref=RequestId), also where the confirmation email lands:
 // "Thanks for submitting your order!", payment instructions, notices, and the booking's details.
 import { WarningCircle as PiWarningCircle } from "@phosphor-icons/react"
-import { ArrowLeft, Check, Download, Link2, X } from "lucide-react"
+import { Check, Download, Link2, X } from "lucide-react"
 import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { api, ApiError, type FileKind } from "../api/client"
 import type { DetailsResponse, PaymentMethod, TrackingResponse, TrackingStep } from "../api/types"
@@ -256,9 +256,6 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
   return (
     <div className="bn-order">
       <div className="bn-order-top">
-        <a className="bn-round" href={RLBN.home} aria-label="Back to RemitLand">
-          <ArrowLeft size={18} />
-        </a>
         <h1>Book foreign bank notes</h1>
         <Btn size="sm" onClick={copyLink} title={orderUrl(refId)}>
           <Link2 size={16} /> {copied === "fail" ? "Copy failed" : "Copy Order Link"}
