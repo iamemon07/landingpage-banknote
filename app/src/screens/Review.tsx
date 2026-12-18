@@ -106,7 +106,7 @@ export function Review(p: Props) {
       label={buying ? "Interac Request Email" : "Interac Email"}
       required
       type="email"
-      autoComplete="email"
+      autoComplete="off"
       maxLength={100}
       icon={<InteracLogo className="bn-ico-interac" />}
       value={guestValue(INTERAC_EMAIL, ch, c)}

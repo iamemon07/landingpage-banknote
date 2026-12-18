@@ -351,7 +351,7 @@ body.bn-locked { overflow: hidden; }
 .bn-payfield .bn-big { font-size: 18px; }
 .bn-payvalue { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .bn-payfield.is-ref b { color: #e8a300; }
-.bn-note { font-size: 11px; color: var(--bn-muted); }
+.bn-note { font-size: 11px; font-weight: 700; color: var(--bn-muted); }
 .bn-copy { border: 0; background: none; padding: 2px; cursor: pointer; color: #3a3a3a; flex: none; display: grid; place-items: center; }
 .bn-notice { border-radius: 16px; padding: 20px 24px; display: grid; gap: 12px; }
 .bn-notice-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }

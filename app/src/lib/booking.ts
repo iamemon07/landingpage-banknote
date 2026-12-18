@@ -185,11 +185,9 @@ export const BANK_INPUTS: GuestInput[] = [
   { name: "TransitNumber", label: "Bank Transit Number", digits: [5, 5], max: 5 },
 ]
 
-/** The value shown in an account input: what the guest typed, else the Interac email defaults to theirs. */
-export function guestValue(name: string, ch: Choices, customer: Customer): string {
-  const v = ch.fieldValues[name]
-  if (v != null) return v
-  return name === INTERAC_EMAIL ? customer.email.trim() : ""
+/** The value shown in an account input: only what the guest typed. The Interac email starts empty, never copied from the contact email. */
+export function guestValue(name: string, ch: Choices, _customer: Customer): string {
+  return ch.fieldValues[name] ?? ""
 }
 
 export function guestAccountErrors(c: CreateResponse, customer: Customer, ch: Choices): Record<string, string> {
