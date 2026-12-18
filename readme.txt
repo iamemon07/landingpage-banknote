@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.1.0
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,9 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 1.1.0 =
+* Order page: the popup shown after submitting an order is now "Check your inbox" (order details and payment instructions were emailed) with a single "Okay, got it" button, replacing "Copy the order link".
 
 = 1.0.1 =
 * Order page: the completed pickup step ("Cash Paid") no longer shows the "Hours & Map" link; the cash is already picked up.

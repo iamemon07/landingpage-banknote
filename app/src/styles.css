@@ -606,14 +606,13 @@ body.bn-locked { overflow: hidden; }
 .bn-tl-title .bn-maplink { font-size: 14px; font-weight: 400; vertical-align: baseline; }
 
 /* "Copy the order link": once, right after Submit Booking (design: left-aligned, two equal buttons) */
-.bn-linkask-title { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 600; color: #141414; }
+.bn-linkask-title { margin: 0; text-align: center; font-size: 30px; line-height: 1.2; font-weight: 600; color: #141414; }
 .bn-linkask-text { margin: 16px 0 28px; font-size: 18px; line-height: 1.4; color: #6b6b6b; }
-.bn-linkask-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bn-linkask-actions { display: grid; grid-template-columns: 1fr; gap: 12px; }
 .bn-linkask-actions .bn-btn { min-height: 54px; padding: 0 16px; font-weight: 500; }
 @media (max-width: 480px) {
   .bn-linkask-title { font-size: 24px; }
   .bn-linkask-text { font-size: 16px; margin: 12px 0 20px; }
-  .bn-linkask-actions { grid-template-columns: 1fr; }
 }
 
 /* Toast: the app's success toast (dark green, top right, title + text, ✕), above popups */

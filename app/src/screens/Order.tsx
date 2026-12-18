@@ -423,26 +423,15 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
         </div>
       )}
 
-      {/* "Copy the order link", once after submitting. Copy copies and closes (the top button then says "Link copied");
-          "No need, Thanks", Escape or a click outside just close it. */}
-      <Modal open={linkAsk && !!d} onClose={() => setLinkAsk(false)} label="Copy the order link" size="md">
-        <h2 className="bn-linkask-title">Copy the order link</h2>
+      {/* "Check your inbox", once after submitting. "Okay, got it", Escape or a click outside close it. */}
+      <Modal open={linkAsk && !!d} onClose={() => setLinkAsk(false)} label="Check your inbox" size="md">
+        <h2 className="bn-linkask-title">Check your inbox</h2>
         <p className="bn-linkask-text">
-          We’ve emailed your payment instructions. When you’re ready to pay, check your inbox or copy your order link to
-          quickly return to this page.
+          We’ve sent you an email with your order details and payment instructions. You can return to this page at any
+          time using the link in your email.
         </p>
         <div className="bn-linkask-actions">
-          <Btn variant="outline" onClick={() => setLinkAsk(false)}>
-            No need, Thanks
-          </Btn>
-          <Btn
-            onClick={() => {
-              copyLink()
-              setLinkAsk(false)
-            }}
-          >
-            Copy Order Link
-          </Btn>
+          <Btn onClick={() => setLinkAsk(false)}>Okay, got it</Btn>
         </div>
       </Modal>
 
