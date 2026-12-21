@@ -136,24 +136,26 @@ export async function demo(route: Route, b: Record<string, unknown>): Promise<un
   // try an address containing "taken" to see the existing-account prompt
   if (route === "email-exists") return { exists: /taken|exists/i.test(String(b.email)) }
   if (route === "bank-name") {
-    // A few real institution numbers so Demo mode shows the auto-fill; the live list is on the back-end.
-    const names: Record<string, string> = {
-      "001": "Bank of Montreal (BMO)",
-      "002": "Bank of Nova Scotia (Scotiabank)",
-      "003": "Royal Bank of Canada (RBC)",
-      "004": "Toronto-Dominion Bank (TD Canada Trust)",
-      "006": "National Bank of Canada",
-      "010": "Canadian Imperial Bank of Commerce (CIBC)",
+    // A few real institution numbers so Demo mode shows the auto-fill and the read-only Bank Name;
+    // 815 shows a credit-union group (Bank Name stays open). The full list is on the back-end.
+    const known: Record<string, { name: string; kind: "bank" | "creditUnionCentral" }> = {
+      "001": { name: "Bank of Montreal (BMO)", kind: "bank" },
+      "002": { name: "The Bank of Nova Scotia (Scotiabank)", kind: "bank" },
+      "003": { name: "Royal Bank of Canada (RBC)", kind: "bank" },
+      "004": { name: "The Toronto-Dominion Bank (TD Canada Trust)", kind: "bank" },
+      "006": { name: "National Bank of Canada", kind: "bank" },
+      "010": { name: "Canadian Imperial Bank of Commerce (CIBC)", kind: "bank" },
+      "815": { name: "Fédération des caisses Desjardins du Québec", kind: "creditUnionCentral" },
     }
     const inst = String(b.institutionNumber ?? "")
-    const name = names[inst] ?? null
+    const hit = known[inst] ?? null
     return {
-      Found: !!name,
+      Found: !!hit,
       InstitutionNumber: /^\d{3}$/.test(inst) ? inst : null,
       TransitNumber: /^\d{5}$/.test(String(b.transitNumber ?? "")) ? String(b.transitNumber) : null,
-      BankName: name,
-      Kind: name ? "bank" : null,
-      IsExact: !!name,
+      BankName: hit?.name ?? null,
+      Kind: hit?.kind ?? null,
+      IsExact: hit?.kind === "bank",
     }
   }
 

@@ -213,8 +213,8 @@ export type BankNameLookupResponse = {
   InstitutionNumber: string | null
   TransitNumber: string | null
   BankName: string | null
-  Kind: "bank" | "trust" | "creditUnionCentral" | "government" | "other" | null
-  /** false for credit-union centrals (8xx): the name is a group, not the guest's own credit union */
+  Kind: "bank" | "trust" | "creditUnion" | "creditUnionCentral" | "government" | "other" | null
+  /** Found && IsExact: fill Bank Name and make it read-only. false (unknown number or a credit-union group): leave it open. */
   IsExact: boolean
 }
 

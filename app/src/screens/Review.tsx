@@ -74,29 +74,50 @@ export function Review(p: Props) {
   const accountReady = Object.keys(accountErrs).length === 0
   const setField = (name: string, v: string) => p.onChoices({ ...ch, fieldValues: { ...ch.fieldValues, [name]: v } })
 
-  // Bank Name auto-fill from the 3-digit Institution Number (back-end lookupBankName). It only fills an empty
-  // Bank Name or one it filled itself, so a name the guest typed is never replaced. Credit-union numbers (8xx)
-  // name a group, not the guest's own credit union, so those are not filled.
+  // Bank Name comes from the 3-digit Institution Number (back-end lookupBankName).
+  // Found && IsExact → the platform fills the name and Bank Name is read-only.
+  // Unknown number, credit-union group (8xx), invalid number or failed lookup → Bank Name is open for the
+  // guest; a name the platform filled earlier is cleared, a typed one is kept. The back-end submit enforces it too.
   const latest = useRef({ ch, onChoices: p.onChoices })
   latest.current = { ch, onChoices: p.onChoices }
   const autoBankName = useRef("")
+  const [bankNameLocked, setBankNameLocked] = useState(false)
   const institution = ch.fieldValues.InstitutionNumber ?? ""
   useEffect(() => {
-    if (account !== "bank" || !/^\d{3}$/.test(institution)) return
+    /** Open Bank Name again and take back a name the platform filled. */
+    const release = () => {
+      setBankNameLocked(false)
+      const filled = autoBankName.current
+      autoBankName.current = ""
+      if (!filled) return
+      const { ch: now, onChoices } = latest.current
+      if ((now.fieldValues.BankName ?? "").trim() === filled) {
+        onChoices({ ...now, fieldValues: { ...now.fieldValues, BankName: "" } })
+      }
+    }
+    if (account !== "bank" || !/^\d{3}$/.test(institution)) {
+      release()
+      return
+    }
     let live = true
     api
       .bankName(institution, latest.current.ch.fieldValues.TransitNumber ?? "")
       .then((r) => {
         if (!live) return
+        if (!r.Found || !r.IsExact || !r.BankName) {
+          release()
+          return
+        }
         const { ch: now, onChoices } = latest.current
-        const current = (now.fieldValues.BankName ?? "").trim()
-        if (current && current !== autoBankName.current) return
-        const next = r.Found && r.IsExact && r.BankName ? r.BankName : ""
-        if (next === current) return
-        autoBankName.current = next
-        onChoices({ ...now, fieldValues: { ...now.fieldValues, BankName: next } })
+        autoBankName.current = r.BankName
+        setBankNameLocked(true)
+        if ((now.fieldValues.BankName ?? "").trim() !== r.BankName) {
+          onChoices({ ...now, fieldValues: { ...now.fieldValues, BankName: r.BankName } })
+        }
       })
-      .catch(() => undefined) // lookup is a convenience; the guest can still type the name
+      .catch(() => {
+        if (live) release() // lookup is a convenience: on failure the guest types the name
+      })
     return () => {
       live = false
     }
@@ -251,6 +272,12 @@ export function Review(p: Props) {
                     value={ch.fieldValues[f.name] ?? ""}
                     onChange={(v) => setField(f.name, f.digits ? v.replace(/\D/g, "") : v)}
                     error={showErr(f.name)}
+                    disabled={f.name === "BankName" && bankNameLocked}
+                    title={
+                      f.name === "BankName" && bankNameLocked
+                        ? "Filled in from the Institution Number. Change the Institution Number to change it."
+                        : undefined
+                    }
                   />
                 ))}
               </div>
