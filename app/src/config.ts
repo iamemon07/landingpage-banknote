@@ -2,6 +2,7 @@
 export type RLBNConfig = {
   api: string // WordPress REST base for this plugin, ends with "/"
   assets: string // plugin assets folder URL, no trailing slash
+  version: string // plugin version, added to asset URLs so a release replaces cached images
   home: string
   demo: boolean // every step answered in the browser with sample data
   limitCad: number
@@ -14,6 +15,7 @@ export type RLBNConfig = {
 const fallback: RLBNConfig = {
   api: "/wp-json/remitland-banknotes/v1/",
   assets: "",
+  version: "",
   home: "/",
   demo: true,
   limitCad: 3000,
@@ -28,4 +30,5 @@ export const RLBN: RLBNConfig = {
   ...((window as unknown as { RLBN?: Partial<RLBNConfig> }).RLBN ?? {}),
 }
 
-export const asset = (path: string) => `${RLBN.assets}/${path.replace(/^\//, "")}`
+export const asset = (path: string) =>
+  `${RLBN.assets}/${path.replace(/^\//, "")}${RLBN.version ? `?ver=${encodeURIComponent(RLBN.version)}` : ""}`

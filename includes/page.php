@@ -25,6 +25,7 @@ function rlbn_app_config() {
 	return array(
 		'api'      => rest_url( 'remitland-banknotes/v1/' ),
 		'assets'   => RLBN_URL . 'assets',
+		'version'  => RLBN_VERSION,
 		'home'     => home_url( '/' ),
 		'demo'     => (bool) rlbn_opt( 'demo' ),
 		'limitCad' => (int) rlbn_opt( 'limit_cad' ),
