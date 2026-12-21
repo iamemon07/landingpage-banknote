@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 1.5.1
+Stable tag: 1.5.2
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,9 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 1.5.2 =
+* Review page (Local Bank Payment): removed the "Filled in from the Institution Number" hover hint on the read-only Bank Name.
 
 = 1.5.1 =
 * Review page (Local Bank Payment): a Bank Name filled in from the Institution Number now shows in full colour instead of faded, so it no longer looks empty. It is still read-only.

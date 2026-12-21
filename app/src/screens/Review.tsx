@@ -276,11 +276,6 @@ export function Review(p: Props) {
                     error={showErr(f.name)}
                     // Read-only, not disabled: disabled fades the filled name so it looks empty.
                     readOnly={f.name === "BankName" && bankNameLocked}
-                    title={
-                      f.name === "BankName" && bankNameLocked
-                        ? "Filled in from the Institution Number. Change the Institution Number to change it."
-                        : undefined
-                    }
                   />
                 ))}
               </div>
