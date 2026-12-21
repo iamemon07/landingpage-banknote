@@ -209,7 +209,7 @@ export function TextInput({ label, icon, prefix, error, onChange, required, clas
   const filled = String(rest.value ?? "") !== ""
   return (
     <div className={cx("bn-field", className)}>
-      <div className={cx("bn-input", !!(icon || prefix) && "has-pre", filled && "is-filled", error && "is-error", rest.disabled && "is-disabled")}>
+      <div className={cx("bn-input", !!(icon || prefix) && "has-pre", filled && "is-filled", error && "is-error", rest.disabled && "is-disabled", rest.readOnly && "is-readonly")}>
         {icon && <span className="bn-ico">{icon}</span>}
         {prefix}
         <span className="bn-inwrap">

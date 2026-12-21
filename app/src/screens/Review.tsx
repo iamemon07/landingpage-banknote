@@ -274,7 +274,8 @@ export function Review(p: Props) {
                     value={ch.fieldValues[f.name] ?? ""}
                     onChange={(v) => setField(f.name, f.digits ? v.replace(/\D/g, "") : v)}
                     error={showErr(f.name)}
-                    disabled={f.name === "BankName" && bankNameLocked}
+                    // Read-only, not disabled: disabled fades the filled name so it looks empty.
+                    readOnly={f.name === "BankName" && bankNameLocked}
                     title={
                       f.name === "BankName" && bankNameLocked
                         ? "Filled in from the Institution Number. Change the Institution Number to change it."

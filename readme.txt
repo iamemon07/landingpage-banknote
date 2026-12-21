@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -18,10 +18,15 @@ Book foreign bank notes from the website without an account, connected to the Re
 
 == Changelog ==
 
+= 1.5.1 =
+* Review page (Local Bank Payment): a Bank Name filled in from the Institution Number now shows in full colour instead of faded, so it no longer looks empty. It is still read-only.
+
 = 1.5.0 =
 * Review page (Local Bank Payment): Bank Name is filled in from the 3-digit Institution Number and is read-only once matched. It covers every institution number in the Payments Canada directory (dated 2026-12-18).
 * Review page: when the Institution Number is not known, is a credit-union group number (for example 815 Desjardins), or the lookup fails, Bank Name stays open for the guest to type. A name filled in earlier is cleared when the Institution Number changes.
 * Demo mode: sample institution numbers include a credit-union group (815) to show the open Bank Name field.
+* Details page: when the customer receives CAD, a payment option with a fee shows it (for example "Fee: CAD 5.00"). The fee comes from the booking (FEE on local, non-cash options); a 0 fee is not shown.
+* Details summary and Review page: the Fee line shows the chosen option's fee instead of a fixed 0.
 
 = 1.3.0 =
 * Details page: the "Create Booking" button now reads "Place an order".
