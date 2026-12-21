@@ -74,6 +74,34 @@ export function Review(p: Props) {
   const accountReady = Object.keys(accountErrs).length === 0
   const setField = (name: string, v: string) => p.onChoices({ ...ch, fieldValues: { ...ch.fieldValues, [name]: v } })
 
+  // Bank Name auto-fill from the 3-digit Institution Number (back-end lookupBankName). It only fills an empty
+  // Bank Name or one it filled itself, so a name the guest typed is never replaced. Credit-union numbers (8xx)
+  // name a group, not the guest's own credit union, so those are not filled.
+  const latest = useRef({ ch, onChoices: p.onChoices })
+  latest.current = { ch, onChoices: p.onChoices }
+  const autoBankName = useRef("")
+  const institution = ch.fieldValues.InstitutionNumber ?? ""
+  useEffect(() => {
+    if (account !== "bank" || !/^\d{3}$/.test(institution)) return
+    let live = true
+    api
+      .bankName(institution, latest.current.ch.fieldValues.TransitNumber ?? "")
+      .then((r) => {
+        if (!live) return
+        const { ch: now, onChoices } = latest.current
+        const current = (now.fieldValues.BankName ?? "").trim()
+        if (current && current !== autoBankName.current) return
+        const next = r.Found && r.IsExact && r.BankName ? r.BankName : ""
+        if (next === current) return
+        autoBankName.current = next
+        onChoices({ ...now, fieldValues: { ...now.fieldValues, BankName: next } })
+      })
+      .catch(() => undefined) // lookup is a convenience; the guest can still type the name
+    return () => {
+      live = false
+    }
+  }, [account, institution])
+
   function askSubmit() {
     setErr("")
     setConfirm(true)

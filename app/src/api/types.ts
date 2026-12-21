@@ -207,6 +207,17 @@ export type DetailsResponse = {
 
 export type EmailExistsResponse = { exists: boolean }
 
+// ── lookupBankName (POST banknote/public/lookupBankName, no login) ──
+export type BankNameLookupResponse = {
+  Found: boolean
+  InstitutionNumber: string | null
+  TransitNumber: string | null
+  BankName: string | null
+  Kind: "bank" | "trust" | "creditUnionCentral" | "government" | "other" | null
+  /** false for credit-union centrals (8xx): the name is a group, not the guest's own credit union */
+  IsExact: boolean
+}
+
 // ── publicTracking (GET banknote/publicTracking, no login) ────────────────────────────────────────────────────────
 export type TrackingStep = {
   key: string // ORDER_BOOKED, BOOKING_FUNDING, AWAITING_DROP_OFF, TRANSFER_VERIFICATION, PAYOUT_PROCESS, BANK_NOTES_PREPARATION, PICKUP…

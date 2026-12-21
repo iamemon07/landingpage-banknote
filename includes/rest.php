@@ -6,6 +6,7 @@
  *   GET  pairs         → banknote/public/getExchangePairs
  *   POST book          → banknote/public/create        (books for 30 minutes)
  *   POST email-exists  → banknote/public/emailExists
+ *   POST bank-name     → banknote/public/lookupBankName     (Institution Number → Bank Name)
  *   POST submit        → banknote/public/submit
  *   POST details       → banknote/public/getDetails
  *   POST tracking      → banknote/publicTracking
@@ -27,7 +28,8 @@ function rlbn_routes() {
 		'pairs'        => array( 'GET', 'rlbn_route_pairs' ),
 		'book'         => array( 'POST', 'rlbn_route_book' ),
 		'email-exists' => array( 'POST', 'rlbn_route_email' ),
-		'submit'       => array( 'POST', 'rlbn_route_submit' ),
+		'bank-name'    => array( 'POST', 'rlbn_route_bank_name' ),
+		'submit'     => array( 'POST', 'rlbn_route_submit' ),
 		'details'      => array( 'POST', 'rlbn_route_details' ),
 		'tracking'     => array( 'POST', 'rlbn_route_tracking' ),
 		'mark-paid'    => array( 'POST', 'rlbn_route_mark_paid' ),
@@ -147,6 +149,24 @@ function rlbn_route_email( WP_REST_Request $r ) {
 		return rlbn_error( 'details', 'Enter a valid email.', 422 );
 	}
 	return rlbn_answer( rlbn_api_post( 'emailExists', array( 'email' => $email ) ) );
+}
+
+/** Bank name for a Canadian institution number (auto-fills "Bank Name"). The transit number is optional. */
+function rlbn_route_bank_name( WP_REST_Request $r ) {
+	$stop = rlbn_gate( 'bankname', 30, 3000 );
+	if ( $stop ) {
+		return $stop;
+	}
+	$institution = preg_replace( '/\D/', '', (string) $r->get_param( 'institutionNumber' ) );
+	$transit     = preg_replace( '/\D/', '', (string) $r->get_param( 'transitNumber' ) );
+	if ( ! preg_match( '/^\d{3}$/', $institution ) ) {
+		return rlbn_error( 'details', 'Institution Number must be 3 digits', 422 );
+	}
+	$body = array( 'InstitutionNumber' => $institution );
+	if ( preg_match( '/^\d{5}$/', $transit ) ) {
+		$body['TransitNumber'] = $transit;
+	}
+	return rlbn_answer( rlbn_api_post( 'lookupBankName', $body ) );
 }
 
 /** Submit: the guest's details and the chosen instructions. Only known fields are forwarded. */

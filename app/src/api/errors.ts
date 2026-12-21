@@ -12,6 +12,7 @@ export type Route =
   | "pairs"
   | "book"
   | "email-exists"
+  | "bank-name"
   | "submit"
   | "details"
   | "tracking"

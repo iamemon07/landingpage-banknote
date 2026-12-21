@@ -4,6 +4,7 @@ import { RLBN } from "../config"
 import { demo, demoFile } from "./demo"
 import { ApiError, type Route } from "./errors"
 import type {
+  BankNameLookupResponse,
   CreateResponse,
   DetailsResponse,
   EmailExistsResponse,
@@ -55,6 +56,10 @@ export const api = {
     call<CreateResponse>("book", { from, to, foreignAmount }),
 
   emailExists: (email: string) => call<EmailExistsResponse>("email-exists", { email }),
+
+  /** Bank name for a Canadian 3-digit institution number (transit optional; it does not pick the bank). */
+  bankName: (institutionNumber: string, transitNumber = "") =>
+    call<BankNameLookupResponse>("bank-name", { institutionNumber, transitNumber }),
 
   /** website + elapsed are the bot checks the plugin's submit route expects. */
   submit: (body: SubmitRequest, bot: { website: string; elapsed: number }) =>

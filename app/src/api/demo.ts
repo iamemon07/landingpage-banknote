@@ -135,6 +135,27 @@ export async function demo(route: Route, b: Record<string, unknown>): Promise<un
 
   // try an address containing "taken" to see the existing-account prompt
   if (route === "email-exists") return { exists: /taken|exists/i.test(String(b.email)) }
+  if (route === "bank-name") {
+    // A few real institution numbers so Demo mode shows the auto-fill; the live list is on the back-end.
+    const names: Record<string, string> = {
+      "001": "Bank of Montreal (BMO)",
+      "002": "Bank of Nova Scotia (Scotiabank)",
+      "003": "Royal Bank of Canada (RBC)",
+      "004": "Toronto-Dominion Bank (TD Canada Trust)",
+      "006": "National Bank of Canada",
+      "010": "Canadian Imperial Bank of Commerce (CIBC)",
+    }
+    const inst = String(b.institutionNumber ?? "")
+    const name = names[inst] ?? null
+    return {
+      Found: !!name,
+      InstitutionNumber: /^\d{3}$/.test(inst) ? inst : null,
+      TransitNumber: /^\d{5}$/.test(String(b.transitNumber ?? "")) ? String(b.transitNumber) : null,
+      BankName: name,
+      Kind: name ? "bank" : null,
+      IsExact: !!name,
+    }
+  }
 
   if (route === "book") return book(String(b.from), String(b.to), Number(b.foreignAmount))
 
