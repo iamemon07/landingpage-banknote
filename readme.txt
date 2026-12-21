@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 1.1.2
+Stable tag: 1.3.0
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -17,6 +17,12 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 1.3.0 =
+* Details page: the "Create Booking" button now reads "Place an order".
+* Review page: removed the Interac logo from the blue "This money must come from your account" notice.
+* Order page: removed the "Check your inbox" popup shown after submitting an order.
+* Review page (Local Bank Payment): bank fields reordered to Institution Number | Bank Transit Number, then Bank Account Number | Bank Name.
 
 = 1.1.2 =
 * Review page: the Interac email field now starts empty and is no longer filled from the contact email or by browser autofill; the guest types it.

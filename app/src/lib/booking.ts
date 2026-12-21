@@ -179,10 +179,11 @@ export const BANK_FIXED = { Currency: "CAD", Country: "Canada" } as const
 
 export type GuestInput = { name: string; label: string; digits?: [number, number]; max: number }
 export const BANK_INPUTS: GuestInput[] = [
-  { name: "BankName", label: "Bank Name", max: 100 },
-  { name: "AccountNumber", label: "Bank Account Number", digits: [5, 12], max: 12 },
+  // Two-column grid, row by row: Institution | Transit, then Account Number | Bank Name.
   { name: "InstitutionNumber", label: "Institution Number", digits: [3, 3], max: 3 },
   { name: "TransitNumber", label: "Bank Transit Number", digits: [5, 5], max: 5 },
+  { name: "AccountNumber", label: "Bank Account Number", digits: [5, 12], max: 12 },
+  { name: "BankName", label: "Bank Name", max: 100 },
 ]
 
 /** The value shown in an account input: only what the guest typed. The Interac email starts empty, never copied from the contact email. */

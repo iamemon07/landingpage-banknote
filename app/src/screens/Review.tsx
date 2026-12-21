@@ -185,7 +185,7 @@ export function Review(p: Props) {
               </div>
 
               {account === "interac" && buying && (
-                <Notice image="InteracLogo" icon="WarningCircle" title="This money must come from your account">
+                <Notice icon="WarningCircle" title="This money must come from your account">
                   Only pay from an account in your name. We reject payments from anyone else, even family or friends.
                   We will send the payment request to this email.
                 </Notice>

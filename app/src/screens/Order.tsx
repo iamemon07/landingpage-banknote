@@ -12,7 +12,7 @@ import { placeFromDetails, type Place } from "../lib/places"
 import { orderUrl } from "../lib/handover"
 import { clearClientServePagePath, openReportProblem } from "../lib/support"
 import { SafeHtml } from "../lib/text"
-import { Alert, Btn, copyText, CopyButton, Flag, HoursMapLink, Modal, Notice, OrderSkeleton, Toast } from "../ui"
+import { Alert, Btn, copyText, CopyButton, Flag, HoursMapLink, Notice, OrderSkeleton, Toast } from "../ui"
 import { CancelPaymentModal, markedPaidText, ReceiptPicker, ReceiptPromptModal } from "./OrderActions"
 
 // The design keeps one title for the whole life of an order (submitted, paid, funded, ready, completed).
@@ -91,8 +91,7 @@ function expiryTime(iso: string | null | undefined): string {
   return `${month} ${d.getDate()} ${d.getFullYear()} | ${time}`
 }
 
-/** justSubmitted: arriving straight from "Submit Booking" — offer the order link once (not on a reload or the emailed link). */
-export function Order({ refId, onNew, justSubmitted = false }: { refId: string; onNew: () => void; justSubmitted?: boolean }) {
+export function Order({ refId, onNew }: { refId: string; onNew: () => void; justSubmitted?: boolean }) {
   const [d, setD] = useState<DetailsResponse | null>(null)
   const [t, setT] = useState<TrackingResponse | null>(null)
   const [err, setErr] = useState("")
@@ -100,7 +99,6 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
   const [copied, setCopied] = useState<"" | "ok" | "fail">("")
   const [toast, setToast] = useState({ message: "", id: 0 })
   const hideToast = useCallback(() => setToast((t) => ({ ...t, message: "" })), [])
-  const [linkAsk, setLinkAsk] = useState(justSubmitted)
   // the guest's actions
   const [busy, setBusy] = useState<"" | "paid" | "unpaid" | "cancel" | "upload" | FileKind>("")
   const [actionErr, setActionErr] = useState("")
@@ -419,18 +417,6 @@ export function Order({ refId, onNew, justSubmitted = false }: { refId: string; 
           )}
         </div>
       )}
-
-      {/* "Check your inbox", once after submitting. "Okay, got it", Escape or a click outside close it. */}
-      <Modal open={linkAsk && !!d} onClose={() => setLinkAsk(false)} label="Check your inbox" size="md">
-        <h2 className="bn-linkask-title">Check your inbox</h2>
-        <p className="bn-linkask-text">
-          We’ve sent you an email with your order details and payment instructions. You can return to this page at any
-          time using the link in your email.
-        </p>
-        <div className="bn-linkask-actions">
-          <Btn onClick={() => setLinkAsk(false)}>Okay, got it</Btn>
-        </div>
-      </Modal>
 
       <Toast title="Successfully" message={toast.message} id={toast.id} onDone={hideToast} />
 

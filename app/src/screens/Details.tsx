@@ -279,7 +279,7 @@ export function Details(p: Props) {
               Cancel
             </Btn>
             <Btn disabled={!valid} title={valid ? undefined : "Complete the form and accept the Terms & Conditions"} onClick={p.onCreate}>
-              Create Booking
+              Place an order
             </Btn>
           </div>
         </div>
