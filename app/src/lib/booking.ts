@@ -342,4 +342,14 @@ export const round2 = (n: number) => Math.round(n * 100) / 100
 export const money = (n: number) =>
   n.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
+/**
+ * The fee create returned on an instruction (FEE: local, non-cash, customer receives CAD), or null.
+ * 0 counts as no fee: the back-end also sends 0 when no fee tier matches.
+ */
+export function instructionFee(i: Instruction | null | undefined): number | null {
+  if (!i || i.FEE == null) return null
+  const fee = Number(i.FEE)
+  return Number.isFinite(fee) && fee > 0 ? fee : null
+}
+
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/

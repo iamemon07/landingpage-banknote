@@ -1,10 +1,12 @@
 // The Pay / Receive card at the top of the booking page.
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react"
-import type { CreateResponse } from "../api/types"
-import { money, rateText } from "../lib/booking"
+import type { CreateResponse, Instruction } from "../api/types"
+import { instructionFee, money, rateText } from "../lib/booking"
 import { Flag } from "../ui"
 
-export function Summary({ booking, rate, pay, get, onAdjust }: { booking: CreateResponse; rate?: string; pay: number; get: number; onAdjust?: () => void }) {
+/** `fee`: the chosen local instruction; its FEE (if any) is shown on the Fee line. */
+export function Summary({ booking, rate, pay, get, fee, onAdjust }: { booking: CreateResponse; rate?: string; pay: number; get: number; fee?: Instruction | null; onAdjust?: () => void }) {
+  const feeAmount = instructionFee(fee)
   const from = booking.FromCurrency
   const to = booking.ToCurrency
   return (
@@ -42,7 +44,7 @@ export function Summary({ booking, rate, pay, get, onAdjust }: { booking: Create
         </div>
         <div>
           <dt>Fee</dt>
-          <dd>0.00</dd>
+          <dd>{feeAmount == null ? "0.00" : `${fee?.Currency || booking.ToCurrency} ${money(feeAmount)}`}</dd>
         </div>
         <div className="bn-total">
           <dt>You will get</dt>

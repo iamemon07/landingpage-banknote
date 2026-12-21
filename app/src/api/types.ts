@@ -81,6 +81,8 @@ export type Instruction = {
   ProviderId: number | null
   Expiry: string | null
   ExpiryExplanation: string | null
+  /** Payout fee in Currency (CAD). On local, non-cash instructions when the customer receives CAD (banknote/public/create). */
+  FEE?: number | null
 }
 
 export type AlignmentOption = {

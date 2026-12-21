@@ -15,7 +15,9 @@ import {
   findInstruction,
   isBuying,
   isOther,
+  instructionFee,
   isPickupField,
+  money,
   pickupOptions,
   soleActive,
   validateFields,
@@ -158,7 +160,7 @@ export function Details(p: Props) {
 
       <div className="bn-cols">
         <div className="bn-form" onBlur={(e) => markSeen((e.target as HTMLInputElement).name)} onChange={onFilled}>
-          <Summary booking={booking} rate={p.rate} pay={pay} get={get} onAdjust={alignmentChoices(booking) ? p.onAdjust : undefined} />
+          <Summary booking={booking} rate={p.rate} pay={pay} get={get} fee={local} onAdjust={alignmentChoices(booking) ? p.onAdjust : undefined} />
 
           <h2 className="bn-h2">Details</h2>
           {soleForeign != null ? (
@@ -293,6 +295,7 @@ export function Details(p: Props) {
 /** A payment option card ("How would you like to pay us?"), as the app's SelectableMethodCard (gold accent, radio). */
 function MethodCard({ instruction: i, selected, onSelect }: { instruction: Instruction; selected: boolean; onSelect: () => void }) {
   const on = selected && i.IsActive
+  const fee = instructionFeeLabel(i)
   return (
     <button
       type="button"
@@ -318,12 +321,22 @@ function MethodCard({ instruction: i, selected, onSelect }: { instruction: Instr
             <RichText text={i.Description} />
           </small>
         )}
+        {fee && <small className="bn-method-fee">{fee}</small>}
       </span>
       <span className="bn-method-radio" aria-hidden>
         {on ? <PiRadioButton size={20} weight="fill" /> : <PiCircle size={20} />}
       </span>
     </button>
   )
+}
+
+/**
+ * "Fee: CAD 5.00" when create returned FEE on this instruction (local, non-cash, customer receives CAD).
+ * Not shown for a missing or 0 fee: the back-end also sends 0 when no fee tier matches.
+ */
+function instructionFeeLabel(i: Instruction): string | null {
+  const fee = instructionFee(i)
+  return fee == null ? null : `Fee: ${i.Currency ? `${i.Currency} ` : ""}${money(fee)}`
 }
 
 /** One instruction field: the pickup location, a list, or text. */

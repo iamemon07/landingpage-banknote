@@ -18,6 +18,7 @@ import {
   findInstruction,
   iconKey,
   isPickupField,
+  instructionFee,
   instructionFields,
   money,
   customerCountry,
@@ -60,6 +61,7 @@ export function Review(p: Props) {
   const honeypot = useRef<HTMLInputElement>(null)
 
   const local = findInstruction(b.LocalInstructions, ch.payingId)
+  const fee = instructionFee(local)
   const foreign = findInstruction(b.ForeignInstructions, ch.receivingId)
   const { pay, get } = chosenAmounts(b, ch.alignmentKey)
   const pickupField = instructionFields(foreign).find(isPickupField)
@@ -198,7 +200,7 @@ export function Review(p: Props) {
             {rateText(b.FromCurrency, b.ToCurrency, p.rate, b.Rate)}
           </Row>
           <Row label="Fee" compact>
-            0
+            {fee == null ? "0" : `${local?.Currency || b.ToCurrency} ${money(fee)}`}
           </Row>
           <div className="bn-rv-amount bn-rv-get">
             <span className="bn-rv-big">You get</span>

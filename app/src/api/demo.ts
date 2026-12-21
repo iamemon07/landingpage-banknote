@@ -80,7 +80,7 @@ function card(
   Title: string,
   Description: string,
   Currency: string,
-  opts: { IsActive?: boolean; IconType?: string; Fields?: InstructionField[]; TransactionType?: Instruction["TransactionType"] } = {},
+  opts: { IsActive?: boolean; IconType?: string; Fields?: InstructionField[]; TransactionType?: Instruction["TransactionType"]; FEE?: number } = {},
 ): Instruction {
   return {
     Id,
@@ -97,6 +97,7 @@ function card(
     ProviderId: null,
     Expiry: "2d",
     ExpiryExplanation: "Pay within 2 days.",
+    ...(opts.FEE != null ? { FEE: opts.FEE } : {}),
   }
 }
 
@@ -257,7 +258,7 @@ function book(from: string, to: string, foreign: number): CreateResponse {
       card(4, "LocalCurrency", "BILLPAYMENT", "Bill Payment", "Payment instructions will be shared after the payment creation. It usually takes 3-4 business days to arrive", "CAD", { IconType: "receipt" }),
     ] : [
       // Selling foreign notes: how the customer receives CAD (TransactionType Receive)
-      card(7, "LocalCurrency", "WIRE", "Local Bank Transfer", "Get the money in your Canadian bank account. It usually takes 0-2 business days to arrive.", "CAD", { IconType: "bank", TransactionType: "Receive", Fields: [BANK_ACCOUNT_FIELD] }),
+      card(7, "LocalCurrency", "WIRE", "Local Bank Transfer", "Get the money in your Canadian bank account. It usually takes 0-2 business days to arrive.", "CAD", { IconType: "bank", TransactionType: "Receive", Fields: [BANK_ACCOUNT_FIELD], FEE: 5 }),
       card(8, "LocalCurrency", "CASH_PICKUP", "Cash", "Collect CAD cash at the location selected", "CAD", { IconType: "money", TransactionType: "Receive", Fields: [PICKUP_FIELD] }),
     ],
     ForeignInstructions: !fromRef ? [

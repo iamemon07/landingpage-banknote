@@ -240,6 +240,7 @@ body.bn-locked { overflow: hidden; }
 .bn-method-text small { font-size: 12px; line-height: 16px; color: #4c4c4c; }
 .bn-method-text small b, .bn-method-text small strong { font-weight: 600; color: inherit; }
 .bn-method-text small a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.bn-method-text small.bn-method-fee { font-weight: 600; color: #141414; }
 .bn-method:disabled .bn-method-text > b, .bn-method:disabled .bn-method-text small { color: #a5a7a6; }
 .bn-method-radio { display: grid; flex: none; color: #c5c7c6; }
 .bn-method.is-selected .bn-method-radio { color: #ffb82e; }
