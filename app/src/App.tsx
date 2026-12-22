@@ -4,8 +4,8 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { CreateResponse } from "./api/types"
 import { RLBN } from "./config"
-import { alignmentChoices, closestChoice, type Choices, type Customer } from "./lib/booking"
-import { dropFlow, goToOrder, loadFlow, markLocked, readHandover, saveFlow } from "./lib/handover"
+import { alignmentChoices, closestChoice, isBuying, type Choices, type Customer } from "./lib/booking"
+import { dropFlow, goToOrder, loadFlow, markLocked, readHandover, saveFlow, type Method } from "./lib/handover"
 import { Adjust } from "./screens/Adjust"
 import { Details } from "./screens/Details"
 import { Lock } from "./screens/Lock"
@@ -24,13 +24,23 @@ type Flow = {
 
 const emptyCustomer: Customer = { firstName: "", lastName: "", email: "", phoneNumber: "", phoneCountry: "CA" }
 
-function startFlow(booking: CreateResponse, rate: string): Flow {
+// The website's Pickup / Home Delivery button names the receiving method: it is picked for the customer when this
+// booking offers it and it is active (buying notes). Otherwise the customer picks it, as before.
+const METHOD_CODE = { pickup: "CASH_PICKUP", delivery: "CASH_DELIVERY" } as const
+
+function receivingFor(booking: CreateResponse, method: Method): number | null {
+  if (!method || !isBuying(booking)) return null
+  return booking.ForeignInstructions.find((i) => i.IsActive && i.PaymentMethod === METHOD_CODE[method])?.Id ?? null
+}
+
+function startFlow(booking: CreateResponse, rate: string, method: Method): Flow {
   return {
     booking,
     rate,
     customer: emptyCustomer,
     choices: {
-      receivingId: null, // the customer picks it (Figma: empty "Receiving method" first)
+      // chosen on the website (Pickup → Cash Pickup); otherwise the customer picks it (Figma: empty "Receiving method")
+      receivingId: receivingFor(booking, method),
       payingId: null,
       // the whole-note option closest to the exact amount stands until the customer picks another (design: "Closest")
       alignmentKey: closestChoice(booking)?.key ?? null,
@@ -207,13 +217,13 @@ export function App() {
 
   // ── Lock the rate ──
   if (!flow) {
-    const initial = handover.kind === "new" ? handover : { from: "CAD", to: "USD", amount: 0, lock: false }
+    const initial = handover.kind === "new" ? handover : { from: "CAD", to: "USD", amount: 0, lock: false, method: null }
     return (
       <Lock
         initial={initial}
         onBooked={(booking, rate) => {
           markLocked()
-          setFlow(startFlow(booking, rate))
+          setFlow(startFlow(booking, rate, initial.method))
           setStep("details")
           // kept with the booking, so a reload before a choice is made shows the popup again
           if (alignmentChoices(booking)) setAdjust("required")

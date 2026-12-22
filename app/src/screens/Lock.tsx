@@ -1,5 +1,6 @@
-// "Book Transaction": lock the rate for 30 minutes (POST book → API create).
-// From the calculator with lock=1 the website already asked, so it books straight away.
+// "Place an Order": lock the rate for 30 minutes (POST book → API create).
+// The website's Pickup button opens this page with the amount (no lock=1): the modal asks here, then books.
+// An older link with lock=1 (the website asked already) books straight away.
 // Opened without an amount (a direct visit), the modal also asks for the currencies and amount.
 import { useEffect, useMemo, useState } from "react"
 import { api, ApiError } from "../api/client"
@@ -66,8 +67,16 @@ export function Lock({ initial, onBooked }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pairs])
 
+  // Cancel: back to the website's calculator the customer came from (amount kept there); opened straight, the website.
   const leave = () => {
-    window.location.href = RLBN.home
+    let fromSite = false
+    try {
+      fromSite = !!document.referrer && new URL(document.referrer).origin === window.location.origin
+    } catch {
+      /* no referrer */
+    }
+    if (fromSite && window.history.length > 1) window.history.back()
+    else window.location.href = RLBN.home
   }
 
   if (auto !== "off" && !err) {
@@ -80,11 +89,11 @@ export function Lock({ initial, onBooked }: Props) {
 
   return (
     <Page>
-      <Modal open label="Book Transaction" size="md" onClose={leave}>
-        <h2 className="bn-modal-title">Book Transaction</h2>
+      {/* moved here from the website's calculator ("Place an Order"): Pickup opens this page, the rate is locked here */}
+      <Modal open label="Place an Order" size="md" onClose={leave}>
+        <h2 className="bn-modal-title">Place an Order</h2>
         <p className="bn-modal-lead">
-          We will lock the exchange rate for you for <b>the next 30min</b> for you to complete the process. Please follow the
-          steps.
+          We will lock the exchange rate for <b>the next 30 minutes</b> while you complete your order. Please follow the steps.
         </p>
 
         {askAmount && pairs && (

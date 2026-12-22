@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.7.0
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -10,13 +10,19 @@ Book foreign bank notes from the website without an account, connected to the Re
 
 * Serves /book-bank-notes/ (own page, no theme, noindex).
 * Answers the rls_booking filter, so the RemitLand Site calculators show "Create booking" and hand over
-  /book-bank-notes/?from=CAD&to=USD&amount=1000&rate=0.7092&lock=1
+  /book-bank-notes/?from=CAD&to=USD&amount=1000&rate=0.7092&method=pickup
+  (the calculator's Pickup button; this page asks "Place an Order", then picks Cash Pickup for the customer)
 * The browser only calls this plugin's routes (wp-json/remitland-banknotes/v1/...). WordPress forwards them to
   <API address>/banknote/public/{getExchangePairs,create,emailExists,submit,getDetails}.
 * Settings → RemitLand Bank Notes: on/off, Demo mode, API address (or RLBN_API_BASE in wp-config.php), CAD limit.
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 1.7.0 =
+* "Place an Order" (lock the rate for 30 minutes) now opens on this page, not on the website: the calculator's Pickup button sends the amount here with method=pickup, and Lock Rate & Proceed books from here. Cancel goes back to the calculator.
+* Cash Pickup is picked as the Receiving method for the customer when they came from Pickup (after the whole-note amount is chosen). Any other way in still starts with an empty Receiving method.
+* Older links with lock=1 still lock the rate straight away.
 
 = 1.6.0 =
 * Booking pages: new photo beside the booking form (RemitLand retail branch counter).

@@ -4,7 +4,7 @@ Guest bank-note booking for the website, on the RemitLand API's public banknote 
 (back-end PRs #1524, #1525; Jira RL-2790).
 
 ```
-Calculator (RemitLand Site) ──▶ /book-bank-notes/?from=CAD&to=USD&amount=1000&lock=1   (this plugin's page)
+Calculator (RemitLand Site) ──▶ /book-bank-notes/?from=CAD&to=USD&amount=1000&method=pickup   (this plugin's page)
 React app (assets/app.js)  ──▶ /wp-json/remitland-banknotes/v1/<route>                 (includes/rest.php)
 WordPress                   ──▶ <API address>/banknote/public/<action>                  (includes/api.php)
 ```
@@ -41,7 +41,7 @@ app/                      React + TypeScript source (not shipped in the zip)
 ```bash
 cd app
 npm install
-npm run dev        # http://localhost:5173/?from=CAD&to=USD&amount=1000&lock=1  (Demo mode, no WordPress)
+npm run dev        # http://localhost:5173/?from=CAD&to=USD&amount=1000&method=pickup  (Demo mode, no WordPress)
 npm run build      # typecheck + write ../assets/app.js and ../assets/app.css
 npm run zip        # build + ../dist/remitland-banknotes-<version>.zip, ready to upload
 ```

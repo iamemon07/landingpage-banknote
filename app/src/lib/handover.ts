@@ -3,13 +3,18 @@
 //   From the calculator:  /book-bank-notes/?from=CAD&to=USD&amount=1000&rate=0.7092&lock=1
 //     amount is what the customer gives, in `from`. rate is the calculator's rate (display only: the API re-quotes).
 //     lock=1 means the website already showed "Book Transaction" and the customer pressed "Lock Rate & Proceed".
+//   From the calculator's Pickup button:  /book-bank-notes/?from=CAD&to=USD&amount=1000&rate=0.7092&method=pickup
+//     No lock: this page shows "Place an Order" (Lock Rate & Proceed). method picks the receiving method for the
+//     customer once the rate is locked (pickup = Cash Pickup; delivery = Home Delivery, once it is offered).
 //   Order link:           /book-bank-notes/?ref=<RequestId>   (also ?requestID=, the in-app name)
 import type { CreateResponse } from "../api/types"
 import type { Choices, Customer } from "./booking"
 
+export type Method = "pickup" | "delivery" | null
+
 export type Handover =
   | { kind: "order"; ref: string }
-  | { kind: "new"; from: string; to: string; amount: number; lock: boolean }
+  | { kind: "new"; from: string; to: string; amount: number; lock: boolean; method: Method }
 
 export function readHandover(search = window.location.search): Handover {
   const q = new URLSearchParams(search)
@@ -23,7 +28,13 @@ export function readHandover(search = window.location.search): Handover {
     to: code(q.get("to"), "USD"),
     amount: Number.isFinite(amount) && amount > 0 ? amount : 0,
     lock: q.get("lock") === "1",
+    method: methodOf(q.get("method")),
   }
+}
+
+function methodOf(v: string | null): Method {
+  const m = (v ?? "").trim().toLowerCase()
+  return m === "pickup" || m === "delivery" ? m : null
 }
 
 function setSearch(search: string) {
