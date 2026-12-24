@@ -104,6 +104,13 @@ const key = (v?: string | null) => String(v ?? "").trim().toLowerCase().replace(
 
 export const isPickupField = (f: InstructionField) => key(f.name) === "pickuplocation"
 
+/** A free-text note / comment field (same name/label match as the app's banknote flow); shown last in the details. */
+export function isNoteField(f: InstructionField): boolean {
+  return [key(f.name), key(f.label)].some(
+    (t) => t.includes("description") || t.includes("comment") || t.includes("additional") || (t.includes("note") && !t.includes("phonenumber")),
+  )
+}
+
 /** Fields the form already asks for (name, phone, email): filled from the customer, never shown twice. */
 export function customerFieldValue(f: InstructionField, c: Customer): string | null {
   const k = key(f.name)

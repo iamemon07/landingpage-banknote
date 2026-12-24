@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 1.7.0
+Stable tag: 1.8.2
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -18,6 +18,16 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 1.8.2 =
+* Order page, Details tab: the Fee is now always shown in CAD (the local currency), on either side of the exchange. It showed the receiving currency before, e.g. "USD 0.00" on a CAD to USD order.
+
+= 1.8.1 =
+* Order page, Details tab: Request date is back in the left column (under Paying method); Purpose, when given, moves to the right column under Receiving method, so both columns stay even.
+
+= 1.8.0 =
+* Booking page: above the CAD limit, Purpose of transaction and Source of funds now come right after the location, above the note and before "How would you like to pay us?". The payment options show once they are filled in.
+* Order page, Details tab: Conversion Details now shows the Fee (as stored on the order), beside the exchange rate.
 
 = 1.7.0 =
 * "Place an Order" (lock the rate for 30 minutes) now opens on this page, not on the website: the calculator's Pickup button sends the amount here with method=pickup, and Lock Rate & Proceed books from here. Cancel goes back to the calculator.

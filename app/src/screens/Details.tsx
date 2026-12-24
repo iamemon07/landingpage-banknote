@@ -1,5 +1,5 @@
 // The booking page (Figma "Book foreign bank notes"): receiving method → contact details and location →
-// how to pay us → terms. Fields appear as the previous part is chosen, as in the designs.
+// purpose / source of funds (above the threshold) → note → how to pay us → terms. Fields appear as the previous part is chosen, as in the designs.
 // Every method, location and extra field comes from the booked request (API create), nothing is hard-coded.
 import { Circle as PiCircle, RadioButton as PiRadioButton } from "@phosphor-icons/react"
 import { Mail, MapPin, Package, User } from "lucide-react"
@@ -14,6 +14,7 @@ import {
   customerCountry,
   findInstruction,
   isBuying,
+  isNoteField,
   isOther,
   instructionFee,
   isPickupField,
@@ -60,10 +61,10 @@ export function detailsErrors(booking: CreateResponse, c: Customer, ch: Choices)
     phoneNumber: phoneOk(c.phoneNumber, customerCountry(c)) ? "" : c.phoneNumber ? "Phone Number is not valid!" : "Phone Number is required!",
     email: EMAIL_RE.test(c.email.trim()) && c.email.trim().length <= 50 ? "" : "Enter a valid email",
     ...validateFields(foreignFields, ch.fieldValues),
-    paying: local?.IsActive ? "" : buying ? "Choose how you'd like to pay" : "Choose how you'd like to receive your money",
-    ...validateFields(localOnlyFields(local, foreignFields, c), ch.fieldValues),
     purpose: booking.PurposeOfTransaction && !(isOther(ch.purpose) ? ch.purposeOther.trim() : ch.purpose) ? "Choose a purpose" : "",
     source: booking.SourceOfFund && !(isOther(ch.source) ? ch.sourceOther.trim() : ch.source) ? "Choose a source of funds" : "",
+    paying: local?.IsActive ? "" : buying ? "Choose how you'd like to pay" : "Choose how you'd like to receive your money",
+    ...validateFields(localOnlyFields(local, foreignFields, c), ch.fieldValues),
   }
 }
 
@@ -98,9 +99,10 @@ export function Details(p: Props) {
 
   const errs = detailsErrors(booking, c, ch)
   const show = (k: string) => (seen.has(k) ? errs[k] ?? "" : "")
-  // Progressive reveal: contact + location once receiving is chosen; paying once those are complete.
+  // Progressive reveal: contact + location (+ purpose/source above the threshold) once receiving is chosen;
+  // paying once those are complete.
   const receivingDone = !errs.receiving
-  const contactKeys = ["firstName", "lastName", "phoneNumber", "email", ...foreignFields.map((f) => f.name)]
+  const contactKeys = ["firstName", "lastName", "phoneNumber", "email", ...foreignFields.map((f) => f.name), "purpose", "source"]
   const contactDone = receivingDone && contactKeys.every((k) => !errs[k])
   const valid = Object.values(errs).every((e) => !e) && p.agreed
 
@@ -114,6 +116,9 @@ export function Details(p: Props) {
 
   const setC = (k: keyof Customer) => (v: string) => p.onCustomer({ ...c, [k]: v })
   const setField = (name: string, v: string) => p.onChoices({ ...ch, fieldValues: { ...ch.fieldValues, [name]: v } })
+  const foreignInput = (f: InstructionField) => (
+    <InstructionInput key={f.name} field={f} instruction={foreign} value={ch.fieldValues[f.name] ?? ""} onChange={(v) => setField(f.name, v)} error={show(f.name)} />
+  )
 
   async function checkEmail(value: string = c.email) {
     const email = value.trim()
@@ -218,30 +223,9 @@ export function Details(p: Props) {
                   continue as a guest.
                 </Alert>
               )}
-              {foreignFields.map((f) => (
-                <InstructionInput key={f.name} field={f} instruction={foreign} value={ch.fieldValues[f.name] ?? ""} onChange={(v) => setField(f.name, v)} error={show(f.name)} />
-              ))}
-            </>
-          )}
+              {foreignFields.filter((f) => !isNoteField(f)).map(foreignInput)}
 
-          {contactDone && (
-            <div ref={payRef} className="bn-pay">
-              <h2 className="bn-h2">{buying ? "How would you like to pay us?" : "How would you like to receive your money?"}</h2>
-              <div className="bn-methods" role="radiogroup" aria-label={buying ? "How would you like to pay us?" : "How would you like to receive your money?"}>
-                {booking.LocalInstructions.map((i) => (
-                  <MethodCard
-                    key={i.Id}
-                    instruction={i}
-                    selected={i.Id === ch.payingId}
-                    onSelect={() => p.onChoices({ ...ch, payingId: i.Id })}
-                  />
-                ))}
-              </div>
-              <FieldError>{show("paying") && errs.paying}</FieldError>
-              {localFields.map((f) => (
-                <InstructionInput key={f.name} field={f} instruction={local} value={ch.fieldValues[f.name] ?? ""} onChange={(v) => setField(f.name, v)} error={show(f.name)} />
-              ))}
-
+              {/* Above the threshold (e.g. 10k CAD): asked with the details, above the note and before how to pay. */}
               {booking.PurposeOfTransaction && (
                 <ComplianceSelect
                   name="purpose"
@@ -264,6 +248,28 @@ export function Details(p: Props) {
                   error={show("source")}
                 />
               )}
+
+              {foreignFields.filter(isNoteField).map(foreignInput)}
+            </>
+          )}
+
+          {contactDone && (
+            <div ref={payRef} className="bn-pay">
+              <h2 className="bn-h2">{buying ? "How would you like to pay us?" : "How would you like to receive your money?"}</h2>
+              <div className="bn-methods" role="radiogroup" aria-label={buying ? "How would you like to pay us?" : "How would you like to receive your money?"}>
+                {booking.LocalInstructions.map((i) => (
+                  <MethodCard
+                    key={i.Id}
+                    instruction={i}
+                    selected={i.Id === ch.payingId}
+                    onSelect={() => p.onChoices({ ...ch, payingId: i.Id })}
+                  />
+                ))}
+              </div>
+              <FieldError>{show("paying") && errs.paying}</FieldError>
+              {localFields.map((f) => (
+                <InstructionInput key={f.name} field={f} instruction={local} value={ch.fieldValues[f.name] ?? ""} onChange={(v) => setField(f.name, v)} error={show(f.name)} />
+              ))}
             </div>
           )}
 

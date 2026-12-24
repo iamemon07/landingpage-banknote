@@ -598,12 +598,15 @@ function OrderDetails({ d, place, refId }: { d: DetailsResponse; place: Place | 
             <DetailsField k="You pay" v={`${c.FromCurrency} ${money(c.FromAmount)}`} className="is-pay" />
             <DetailsField k="Exchange rate" v={rate} />
             {c.PayingMethodLabel?.trim() && <DetailsField k="Paying method" v={c.PayingMethodLabel} />}
-            {c.PurposeOfTransaction?.trim() && <DetailsField k="Purpose" v={c.PurposeOfTransaction.trim()} />}
+            {date && <DetailsField k="Request date" v={date} />}
           </div>
           <div className="bn-dcol">
             <DetailsField k="You get" v={`${c.ToCurrency} ${money(c.ToAmount)}`} className="is-get" />
-            {date && <DetailsField k="Request date" v={date} />}
+            {/* the fee stored on the order (Charge), beside the rate; always in the local currency (CAD), whichever side that is */}
+            <DetailsField k="Fee" v={`${c.FromCurrency === "CAD" ? c.FromCurrency : c.ToCurrency} ${money(Number(c.Charge) || 0)}`} />
             {c.ReceivingMethodLabel?.trim() && <DetailsField k="Receiving method" v={c.ReceivingMethodLabel} />}
+            {/* right, so the two columns stay even (4 + 4) when a purpose was given */}
+            {c.PurposeOfTransaction?.trim() && <DetailsField k="Purpose" v={c.PurposeOfTransaction.trim()} />}
           </div>
         </div>
       </DetailsCard>
