@@ -478,7 +478,11 @@ body.bn-locked { overflow: hidden; }
 .bn-tl-head small { font-size: 12px; color: #777a79; }
 .bn-tl-body p { margin: 4px 0 0; font-size: 13px; color: #4b4b4b; }
 /* as the app's timeline: a pending step's text in grey, a cancelled step's date in red */
-.is-pending .bn-tl-head small, .is-pending .bn-tl-body p { color: #a5a7a6; }
+.bn-tl-desc { margin: 4px 0 0; font-size: 13px; color: #4b4b4b; }
+.bn-tl-desc p { margin: 0; }
+.bn-tl-desc b, .bn-tl-desc strong { font-weight: 600; }
+.bn-tl-desc a { color: inherit; text-decoration: underline; }
+.is-pending .bn-tl-head small, .is-pending .bn-tl-body p, .is-pending .bn-tl-desc { color: #a5a7a6; }
 .is-cancelled .bn-tl-head small { color: #e23a4a; }
 
 /* ── small screens ── */

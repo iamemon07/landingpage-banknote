@@ -528,7 +528,8 @@ function Timeline({ steps, place, lastStepFooter }: { steps: TrackingStep[]; pla
                 </span>
                 {stamp && <small>{stamp}</small>}
               </div>
-              {desc && <p>{desc}</p>}
+              {/* As the app's PaymentTrackingTimeline: the description is short HTML from the back-end (<b>, <br>, links…). */}
+              {desc && <SafeHtml html={desc} className="bn-tl-desc" />}
               {!next && lastStepFooter && <div className="bn-tl-footer">{lastStepFooter}</div>}
             </div>
           </li>
