@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import type { CreateResponse } from "./api/types"
 import { RLBN } from "./config"
 import { alignmentChoices, closestChoice, isBuying, isSelectable, type Choices, type Customer } from "./lib/booking"
-import { dropFlow, goToOrder, loadFlow, markLocked, readHandover, saveFlow, type Method } from "./lib/handover"
+import { bookingRef, clearBooking, dropFlow, goToOrder, loadFlow, markLocked, readHandover, saveFlow, type Method } from "./lib/handover"
 import { Adjust } from "./screens/Adjust"
 import { Details } from "./screens/Details"
 import { Lock } from "./screens/Lock"
@@ -59,8 +59,16 @@ function startFlow(booking: CreateResponse, rate: string, method: Method): Flow 
   }
 }
 
+// The booking kept in this tab, when the address names it (?booking=) or names none. Another booking's address
+// (an old link) doesn't restore this one.
+function savedFor(ref: string | undefined) {
+  const saved = loadFlow()
+  return saved && (!ref || bookingRef(saved.booking) === ref) ? saved : null
+}
+
 export function App() {
-  const handover = readHandover()
+  // read once: the address is cleared after booking, but a new lock (after this one ends) starts from the same values
+  const [handover] = useState(() => readHandover())
   const [orderRef, setOrderRef] = useState(handover.kind === "order" ? handover.ref : "")
   const [justSubmitted, setJustSubmitted] = useState(false) // the order page then offers "Copy the order link" once
   const [flow, setFlow] = useState<Flow | null>(() => {
@@ -70,7 +78,7 @@ export function App() {
       dropFlow()
       return null
     }
-    const saved = loadFlow()
+    const saved = savedFor(handover.booking)
     return saved ? { ...saved, startedAt: Date.now() - 60_000 } : null
   })
   const [step, setStep] = useState<"details" | "review">("details")
@@ -79,7 +87,7 @@ export function App() {
   // Restored on a reload: a popup that was open (and still has amounts to pick from) opens again.
   const [adjust, setAdjust] = useState<"required" | "review" | null>(() => {
     if (handover.kind === "order" || handover.lock) return null
-    const saved = loadFlow()
+    const saved = savedFor(handover.booking)
     return saved?.adjust && alignmentChoices(saved.booking) ? saved.adjust : null
   })
   const [cancelAsk, setCancelAsk] = useState(false)
@@ -101,6 +109,7 @@ export function App() {
 
   const restart = () => {
     dropFlow()
+    clearBooking()
     setFlow(null)
     setExpired(false)
     setAdjust(null)
@@ -226,7 +235,7 @@ export function App() {
       <Lock
         initial={initial}
         onBooked={(booking, rate) => {
-          markLocked()
+          markLocked({ kind: "new", ...initial }, booking)
           setFlow(startFlow(booking, rate, initial.method))
           setStep("details")
           // kept with the booking, so a reload before a choice is made shows the popup again

@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 1.8.8
+Stable tag: 1.9.0
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -18,6 +18,12 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 1.9.0 =
+* Booking page: once the rate is locked, the address names the booking: /book-bank-notes/?booking=<RequestId> (still no amount, rate or currencies). It only identifies the booking; a refresh restores it from this tab, and another booking's link doesn't restore this one. Starting over after the lock ends clears it.
+
+= 1.8.9 =
+* Booking page: once the rate is locked, the address is plain /book-bank-notes/ (no amount, rate or currencies in the URL). A refresh still restores the booking from this tab; a new lock after the 30 minutes is prefilled with the same amount.
 
 = 1.8.8 =
 * Booking page: a method outside its Min / Max now looks like the app's card: grey "Not available for this amount (Maximum USD 1,000.00)" in place of its description, no fee line, no red text.
