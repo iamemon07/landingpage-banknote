@@ -322,7 +322,8 @@ export function Details(p: Props) {
 function MethodCard({ instruction: i, limit, selected, onSelect }: { instruction: Instruction; limit: string | null; selected: boolean; onSelect: () => void }) {
   const open = i.IsActive && limit == null
   const on = selected && open
-  const fee = instructionFeeLabel(i)
+  // Out of its Min / Max: as the app's card, only the reason in place of the description, no fee.
+  const fee = open ? instructionFeeLabel(i) : null
   return (
     <button
       type="button"
@@ -344,13 +345,16 @@ function MethodCard({ instruction: i, limit, selected, onSelect }: { instruction
       )}
       <span className="bn-method-text">
         <b>{i.Title ?? i.PaymentMethod}</b>
-        {i.Description && (
-          <small>
-            <RichText text={i.Description} />
-          </small>
+        {limit ? (
+          <small>Not available for this amount ({limit})</small>
+        ) : (
+          i.Description && (
+            <small>
+              <RichText text={i.Description} />
+            </small>
+          )
         )}
         {fee && <small className="bn-method-fee">{fee}</small>}
-        {limit && <small className="bn-method-limit">Not available for this amount · {limit}</small>}
       </span>
       <span className="bn-method-radio" aria-hidden>
         {on ? <PiRadioButton size={20} weight="fill" /> : <PiCircle size={20} />}
