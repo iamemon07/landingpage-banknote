@@ -601,7 +601,8 @@ function OrderDetails({ d, place, refId }: { d: DetailsResponse; place: Place | 
             {date && <DetailsField k="Request date" v={date} />}
           </div>
           <div className="bn-dcol">
-            <DetailsField k="You get" v={`${c.ToCurrency} ${money(c.ToAmount)}`} className="is-get" />
+            {/* ReceiveAmount: after the fee, as the API sends it (older APIs without it: ToAmount) */}
+            <DetailsField k="You get" v={`${c.ToCurrency} ${money(c.ReceiveAmount ?? c.ToAmount)}`} className="is-get" />
             {/* the fee stored on the order (Charge), beside the rate; always in the local currency (CAD), whichever side that is */}
             <DetailsField k="Fee" v={`${c.FromCurrency === "CAD" ? c.FromCurrency : c.ToCurrency} ${money(Number(c.Charge) || 0)}`} />
             {c.ReceivingMethodLabel?.trim() && <DetailsField k="Receiving method" v={c.ReceivingMethodLabel} />}

@@ -1,7 +1,7 @@
 // The Pay / Receive card at the top of the booking page.
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react"
 import type { CreateResponse, Instruction } from "../api/types"
-import { instructionFee, money, rateText } from "../lib/booking"
+import { instructionFee, money, rateText, receiveAmount } from "../lib/booking"
 import { Flag } from "../ui"
 
 /** `fee`: the chosen local instruction; its FEE (if any) is shown on the Fee line. */
@@ -9,6 +9,8 @@ export function Summary({ booking, rate, pay, get, fee, onAdjust }: { booking: C
   const feeAmount = instructionFee(fee)
   const from = booking.FromCurrency
   const to = booking.ToCurrency
+  // the fee (once a paying method with one is chosen) comes off the payout
+  const net = receiveAmount(booking, get, fee)
   return (
     <section className="bn-summary" aria-label="Your exchange">
       <div className="bn-summary-top">
@@ -33,7 +35,7 @@ export function Summary({ booking, rate, pay, get, fee, onAdjust }: { booking: C
           </span>
           <b className="bn-with-flag">
             <Flag currency={to} />
-            {to} {money(get)}
+            {to} {money(net)}
           </b>
         </div>
       </div>
@@ -49,7 +51,7 @@ export function Summary({ booking, rate, pay, get, fee, onAdjust }: { booking: C
         <div className="bn-total">
           <dt>You will get</dt>
           <dd>
-            {to} {money(get)}
+            {to} {money(net)}
           </dd>
         </div>
       </dl>

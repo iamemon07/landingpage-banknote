@@ -24,6 +24,7 @@ import {
   customerCountry,
   pickupOptions,
   rateText,
+  receiveAmount,
   type Choices,
   type Customer,
 } from "../lib/booking"
@@ -206,7 +207,7 @@ export function Review(p: Props) {
             <span className="bn-rv-big">You get</span>
             <span className="bn-rv-amt">
               <MethodChip instruction={getWith} named={!buying} />
-              <b>{b.ToCurrency} {money(get)}</b>
+              <b>{b.ToCurrency} {money(receiveAmount(b, get, local))}</b>
             </span>
           </div>
         </section>

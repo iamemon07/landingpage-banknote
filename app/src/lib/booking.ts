@@ -259,7 +259,18 @@ export function chosenAmounts(c: CreateResponse, alignmentKey: string | null) {
   return a ? { pay: a.fromAmount, get: a.toAmount } : { pay: c.FromAmount, get: c.ToAmount }
 }
 
-// ── Compliance (above the threshold the API sends option lists) ──────────────────────────────────────────────────
+/**
+ * What the customer actually receives: `get` minus the chosen local instruction's fee when that fee is charged in the
+ * currency they receive (FEE comes only when they receive CAD, and is deducted from the payout). Display only: the
+ * submit body still sends the amounts from chosenAmounts.
+ */
+export function receiveAmount(c: CreateResponse, get: number, local: Instruction | null | undefined): number {
+  const fee = instructionFee(local)
+  if (fee == null || (local?.Currency || c.ToCurrency) !== c.ToCurrency) return get
+  return Math.max(0, round2(get - fee))
+}
+
+// ── Compliance (above the threshold the API sends option lists)──────────────────────────────────────────────────
 export const isOther = (v: string) => /^other\b/i.test(v.trim())
 
 // ── Submit ────────────────────────────────────────────────────────────────────────────────────────────────────────

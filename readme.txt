@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 1.8.2
+Stable tag: 1.8.3
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -18,6 +18,11 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 1.8.3 =
+* "You get" now shows the amount after the fee, since the fee comes off the payout (e.g. CAD 1,309.50 - CAD 40.00 = CAD 1,269.50):
+  * Order page, Details tab: uses ReceiveAmount from the API (ToAmount when an older API leaves it out).
+  * Booking page (Receive / You will get) and Review & Submit (You get): deduct the chosen paying method's fee. What is sent on submit is unchanged.
 
 = 1.8.2 =
 * Order page, Details tab: the Fee is now always shown in CAD (the local currency), on either side of the exchange. It showed the receiving currency before, e.g. "USD 0.00" on a CAD to USD order.

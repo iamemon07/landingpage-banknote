@@ -162,6 +162,8 @@ export type DetailsResponse = {
     Rate: number
     CalculatedRate: string
     Charge: number
+    /** What the customer actually gets: ToAmount minus the fee when it comes off the payout. */
+    ReceiveAmount?: number | null
     RequestDate: string
     ExpireDateTime: string | null
     PayingMethod: PaymentMethod | null
