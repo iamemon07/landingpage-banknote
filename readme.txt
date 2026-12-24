@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 1.8.6
+Stable tag: 1.8.7
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -18,6 +18,9 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 1.8.7 =
+* Booking page: a payment / receiving method whose Min or Max (from create) the foreign amount falls outside is now disabled and can't be picked, with "Not available for this amount (Maximum USD 1,000.00)" on it. Checked against the amount after the whole-note choice, as the back-end does on submit; a method already picked is unpicked if a new amount no longer fits. Methods without Min / Max stay selectable.
 
 = 1.8.6 =
 * Order page, Updates: step descriptions now render the back-end's basic HTML (<b>, <br>, links…) through the same safe filter as the notices, so "Payout Processed" shows the arrival time in bold instead of a literal "<b>" tag.

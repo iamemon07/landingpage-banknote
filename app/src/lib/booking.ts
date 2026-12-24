@@ -65,10 +65,42 @@ export function rateText(from: string, to: string, rate: string | number | null 
 export const findInstruction = (list: Instruction[], id: number | null) =>
   id == null ? null : list.find((i) => i.Id === id) ?? null
 
-/** The only active instruction is picked for the customer (e.g. one receiving method). */
-export const soleActive = (list: Instruction[]) => {
-  const active = list.filter((i) => i.IsActive)
+/** The only active instruction is picked for the customer (e.g. one receiving method). `ok` narrows it further (limits). */
+export const soleActive = (list: Instruction[], ok: (i: Instruction) => boolean = (i) => i.IsActive) => {
+  const active = list.filter((i) => i.IsActive && ok(i))
   return active.length === 1 ? active[0].Id : null
+}
+
+// ── Instruction limits (Min / Max) ─────────────────────────────────────────────────────────────────────────────────
+// create sends Min / Max on an instruction when RL_Banknote_Limitation has a row for it. The back-end checks them
+// against the FOREIGN amount (after the whole-note choice) at submit, for both the local and the foreign instruction,
+// so a method whose range the amount falls outside can't be picked. No Min / Max = no limit: the method stays open.
+
+const limitNumber = (v: unknown): number | null => {
+  if (v == null || v === "") return null
+  const n = Number(v)
+  return Number.isFinite(n) ? n : null
+}
+
+/** The foreign-currency amount the limits apply to, after the whole-note choice (as the back-end's submit check). */
+export function limitAmount(c: CreateResponse, alignmentKey: string | null): number {
+  const { pay, get } = chosenAmounts(c, alignmentKey)
+  return foreignSide(c).payout ? get : pay
+}
+
+/** null when the amount fits the instruction's Min / Max (or it has none), otherwise why it doesn't. */
+export function limitIssue(i: Instruction, amount: number, currency: string): string | null {
+  const min = limitNumber(i.Min)
+  const max = limitNumber(i.Max)
+  if (min != null && amount < min) return `Minimum ${currency} ${money(min)}`
+  if (max != null && amount > max) return `Maximum ${currency} ${money(max)}`
+  return null
+}
+
+/** Active and the amount fits its Min / Max. */
+export function isSelectable(c: CreateResponse, i: Instruction | null | undefined, alignmentKey: string | null): i is Instruction {
+  if (!i?.IsActive) return false
+  return limitIssue(i, limitAmount(c, alignmentKey), foreignSide(c).currency) == null
 }
 
 /** Card icon key from the API (package, van, money, bank, receipt, interac), with the in-app fallback. */
@@ -295,8 +327,8 @@ export function buildSubmit(c: CreateResponse, customer: Customer, ch: Choices):
   const foreign = findInstruction(c.ForeignInstructions, ch.receivingId)
   const local = findInstruction(c.LocalInstructions, ch.payingId)
   const buying = isBuying(c)
-  if (!foreign?.IsActive) return { error: buying ? "Choose how you'd like to receive your cash." : "Choose how you'd like to pay us." }
-  if (!local?.IsActive) return { error: buying ? "Choose how you'd like to pay us." : "Choose how you'd like to receive your money." }
+  if (!isSelectable(c, foreign, ch.alignmentKey)) return { error: buying ? "Choose how you'd like to receive your cash." : "Choose how you'd like to pay us." }
+  if (!isSelectable(c, local, ch.alignmentKey)) return { error: buying ? "Choose how you'd like to pay us." : "Choose how you'd like to receive your money." }
   if (alignmentChoices(c) && !ch.alignmentKey) return { error: "Choose an amount in whole notes." }
   const accountErrors = Object.values(guestAccountErrors(c, customer, ch))
   if (accountErrors.length) return { error: accountErrors[0] }

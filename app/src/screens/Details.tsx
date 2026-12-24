@@ -13,7 +13,11 @@ import {
   EMAIL_RE,
   customerCountry,
   findInstruction,
+  foreignSide,
   isBuying,
+  isSelectable,
+  limitAmount,
+  limitIssue,
   isNoteField,
   isOther,
   instructionFee,
@@ -55,7 +59,7 @@ export function detailsErrors(booking: CreateResponse, c: Customer, ch: Choices)
   const buying = isBuying(booking)
   const foreignFields = visibleFields(foreign, c)
   return {
-    receiving: foreign?.IsActive ? "" : buying ? "Choose a receiving method" : "Choose how you'd like to pay",
+    receiving: isSelectable(booking, foreign, ch.alignmentKey) ? "" : buying ? "Choose a receiving method" : "Choose how you'd like to pay",
     firstName: c.firstName.trim() ? "" : "Enter your first name",
     lastName: c.lastName.trim() ? "" : "Enter your last name",
     phoneNumber: phoneOk(c.phoneNumber, customerCountry(c)) ? "" : c.phoneNumber ? "Phone Number is not valid!" : "Phone Number is required!",
@@ -63,7 +67,7 @@ export function detailsErrors(booking: CreateResponse, c: Customer, ch: Choices)
     ...validateFields(foreignFields, ch.fieldValues),
     purpose: booking.PurposeOfTransaction && !(isOther(ch.purpose) ? ch.purposeOther.trim() : ch.purpose) ? "Choose a purpose" : "",
     source: booking.SourceOfFund && !(isOther(ch.source) ? ch.sourceOther.trim() : ch.source) ? "Choose a source of funds" : "",
-    paying: local?.IsActive ? "" : buying ? "Choose how you'd like to pay" : "Choose how you'd like to receive your money",
+    paying: isSelectable(booking, local, ch.alignmentKey) ? "" : buying ? "Choose how you'd like to pay" : "Choose how you'd like to receive your money",
     ...validateFields(localOnlyFields(local, foreignFields, c), ch.fieldValues),
   }
 }
@@ -93,9 +97,13 @@ export function Details(p: Props) {
   const localFields = localOnlyFields(local, foreignFields, c)
   const buying = isBuying(booking)
   // Selling foreign notes: the only way in is usually cash at a branch, picked for the customer (as in the app).
-  const soleForeign = buying ? null : soleActive(booking.ForeignInstructions)
   const onChoices = p.onChoices
   const { pay, get } = chosenAmounts(booking, ch.alignmentKey)
+  // Min / Max of each method, against the foreign amount after the whole-note choice (as the back-end checks at submit)
+  const amount = limitAmount(booking, ch.alignmentKey)
+  const currency = foreignSide(booking).currency
+  const limitOf = (i: Instruction) => (i.IsActive ? limitIssue(i, amount, currency) : null)
+  const soleForeign = buying ? null : soleActive(booking.ForeignInstructions, (i) => limitOf(i) == null)
 
   const errs = detailsErrors(booking, c, ch)
   const show = (k: string) => (seen.has(k) ? errs[k] ?? "" : "")
@@ -109,6 +117,14 @@ export function Details(p: Props) {
   useEffect(() => {
     if (soleForeign != null && ch.receivingId !== soleForeign) onChoices({ ...ch, receivingId: soleForeign })
   }, [soleForeign, ch, onChoices])
+
+  // A method picked before the amount changed (whole-note choice) that no longer fits its Min / Max is unpicked.
+  useEffect(() => {
+    const dropForeign = foreign != null && !isSelectable(booking, foreign, ch.alignmentKey)
+    const dropLocal = local != null && !isSelectable(booking, local, ch.alignmentKey)
+    if (dropForeign || dropLocal)
+      onChoices({ ...ch, receivingId: dropForeign ? null : ch.receivingId, payingId: dropLocal ? null : ch.payingId })
+  }, [booking, foreign, local, ch, onChoices])
 
   useEffect(() => {
     if (p.focusPaying) payRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
@@ -144,14 +160,17 @@ export function Details(p: Props) {
     if (el.name === "email") void checkEmail(el.value)
   }
 
-  const receivingOptions: DropOption[] = booking.ForeignInstructions.map((i) => ({
-    value: String(i.Id),
-    title: i.Title ?? i.PaymentMethod ?? "Receiving method",
-    subtitle: i.IsActive ? <RichText text={i.Description} /> : "Coming soon",
-    icon: <MethodIcon instruction={i} />,
-    disabled: !i.IsActive,
-    badge: i.IsActive ? undefined : "Coming soon",
-  }))
+  const receivingOptions: DropOption[] = booking.ForeignInstructions.map((i) => {
+    const limit = limitOf(i)
+    return {
+      value: String(i.Id),
+      title: i.Title ?? i.PaymentMethod ?? "Receiving method",
+      subtitle: !i.IsActive ? "Coming soon" : limit ? `Not available for this amount (${limit})` : <RichText text={i.Description} />,
+      icon: <MethodIcon instruction={i} />,
+      disabled: !i.IsActive || limit != null,
+      badge: i.IsActive ? undefined : "Coming soon",
+    }
+  })
 
   return (
     <div className="bn-book">
@@ -261,6 +280,7 @@ export function Details(p: Props) {
                   <MethodCard
                     key={i.Id}
                     instruction={i}
+                    limit={limitOf(i)}
                     selected={i.Id === ch.payingId}
                     onSelect={() => p.onChoices({ ...ch, payingId: i.Id })}
                   />
@@ -299,15 +319,17 @@ export function Details(p: Props) {
 }
 
 /** A payment option card ("How would you like to pay us?"), as the app's SelectableMethodCard (gold accent, radio). */
-function MethodCard({ instruction: i, selected, onSelect }: { instruction: Instruction; selected: boolean; onSelect: () => void }) {
-  const on = selected && i.IsActive
+function MethodCard({ instruction: i, limit, selected, onSelect }: { instruction: Instruction; limit: string | null; selected: boolean; onSelect: () => void }) {
+  const open = i.IsActive && limit == null
+  const on = selected && open
   const fee = instructionFeeLabel(i)
   return (
     <button
       type="button"
       role="radio"
       aria-checked={on}
-      disabled={!i.IsActive}
+      disabled={!open}
+      title={limit ? `Not available for this amount (${limit})` : undefined}
       onClick={onSelect}
       className={`bn-method${on ? " is-selected" : ""}`}
     >
@@ -328,6 +350,7 @@ function MethodCard({ instruction: i, selected, onSelect }: { instruction: Instr
           </small>
         )}
         {fee && <small className="bn-method-fee">{fee}</small>}
+        {limit && <small className="bn-method-limit">Not available for this amount · {limit}</small>}
       </span>
       <span className="bn-method-radio" aria-hidden>
         {on ? <PiRadioButton size={20} weight="fill" /> : <PiCircle size={20} />}

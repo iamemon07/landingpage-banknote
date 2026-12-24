@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { CreateResponse } from "./api/types"
 import { RLBN } from "./config"
-import { alignmentChoices, closestChoice, isBuying, type Choices, type Customer } from "./lib/booking"
+import { alignmentChoices, closestChoice, isBuying, isSelectable, type Choices, type Customer } from "./lib/booking"
 import { dropFlow, goToOrder, loadFlow, markLocked, readHandover, saveFlow, type Method } from "./lib/handover"
 import { Adjust } from "./screens/Adjust"
 import { Details } from "./screens/Details"
@@ -30,7 +30,11 @@ const METHOD_CODE = { pickup: "CASH_PICKUP", delivery: "CASH_DELIVERY" } as cons
 
 function receivingFor(booking: CreateResponse, method: Method): number | null {
   if (!method || !isBuying(booking)) return null
-  return booking.ForeignInstructions.find((i) => i.IsActive && i.PaymentMethod === METHOD_CODE[method])?.Id ?? null
+  const alignmentKey = closestChoice(booking)?.key ?? null
+  // Not when the amount is outside that method's Min / Max: the customer then sees it disabled and picks another.
+  return (
+    booking.ForeignInstructions.find((i) => i.PaymentMethod === METHOD_CODE[method] && isSelectable(booking, i, alignmentKey))?.Id ?? null
+  )
 }
 
 function startFlow(booking: CreateResponse, rate: string, method: Method): Flow {

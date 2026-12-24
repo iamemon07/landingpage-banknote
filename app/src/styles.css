@@ -244,6 +244,7 @@ body.bn-locked { overflow: hidden; }
 .bn-method-text small a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .bn-method-text small.bn-method-fee { font-weight: 600; color: #141414; }
 .bn-method:disabled .bn-method-text > b, .bn-method:disabled .bn-method-text small { color: #a5a7a6; }
+.bn-method:disabled .bn-method-text small.bn-method-limit { font-weight: 600; color: #b42318; }
 .bn-method-radio { display: grid; flex: none; color: #c5c7c6; }
 .bn-method.is-selected .bn-method-radio { color: #ffb82e; }
 .bn-radio { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #8a8a8a; flex: none; display: grid; place-items: center; }
