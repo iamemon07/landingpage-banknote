@@ -411,6 +411,7 @@ body.bn-locked { overflow: hidden; }
 .bn-dcard-body { padding: 20px; border-top: 1px solid #dee0e0; background: #fafafa; }
 .bn-dgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 40px; }
 .bn-dgrid-loc { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.bn-dwide { grid-column: 1 / -1; }
 .bn-dcol { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 /* DetailsField: label sm #777A79; value base semibold #141414 (You pay 21px bold, You get bold) */
 .bn-dfield { display: flex; flex-direction: column; gap: 4px; min-width: 0; }

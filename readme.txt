@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 1.8.4
+Stable tag: 1.8.5
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -18,6 +18,9 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 1.8.5 =
+* Order page, Receiver Details: Bank account now spans the full width under Receiver's name and Note, so the bank name and masked account number stay on one line.
 
 = 1.8.4 =
 * No fee now reads "0.00" everywhere, without a currency: Review & Submit showed "0", the order page showed "CAD 0.00". A real fee still shows its currency, e.g. "CAD 40.00".

@@ -615,25 +615,25 @@ function OrderDetails({ d, place, refId }: { d: DetailsResponse; place: Place | 
 
       <DetailsCard title="Receiver Details">
         <div className="bn-dgrid bn-dgrid-even">
-          <div className="bn-dcol">
-            <DetailsField k="Receiver's name" v={receiverName || "—"} />
-            {bankAccount != null && (
-              <DetailsField
-                k="Bank account"
-                v={
-                  bankAccount ? (
-                    <span className="bn-dflag">
-                      <Flag currency={c.ToCurrency} />
-                      <span>{bankAccount}</span>
-                    </span>
-                  ) : (
-                    "-"
-                  )
-                }
-              />
-            )}
-          </div>
+          <DetailsField k="Receiver's name" v={receiverName || "—"} />
           <DetailsField k="Note" v={note || "-"} />
+          {/* full width under name + note, so the bank name and masked number stay on one line */}
+          {bankAccount != null && (
+            <DetailsField
+              className="bn-dwide"
+              k="Bank account"
+              v={
+                bankAccount ? (
+                  <span className="bn-dflag">
+                    <Flag currency={c.ToCurrency} />
+                    <span>{bankAccount}</span>
+                  </span>
+                ) : (
+                  "-"
+                )
+              }
+            />
+          )}
         </div>
       </DetailsCard>
 
