@@ -201,7 +201,7 @@ export function Review(p: Props) {
             {rateText(b.FromCurrency, b.ToCurrency, p.rate, b.Rate)}
           </Row>
           <Row label="Fee" compact>
-            {fee == null ? "0" : `${local?.Currency || b.ToCurrency} ${money(fee)}`}
+            {fee == null ? "0.00" :`${local?.Currency || b.ToCurrency} ${money(fee)}`}
           </Row>
           <div className="bn-rv-amount bn-rv-get">
             <span className="bn-rv-big">You get</span>

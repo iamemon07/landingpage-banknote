@@ -603,8 +603,9 @@ function OrderDetails({ d, place, refId }: { d: DetailsResponse; place: Place | 
           <div className="bn-dcol">
             {/* ReceiveAmount: after the fee, as the API sends it (older APIs without it: ToAmount) */}
             <DetailsField k="You get" v={`${c.ToCurrency} ${money(c.ReceiveAmount ?? c.ToAmount)}`} className="is-get" />
-            {/* the fee stored on the order (Charge), beside the rate; always in the local currency (CAD), whichever side that is */}
-            <DetailsField k="Fee" v={`${c.FromCurrency === "CAD" ? c.FromCurrency : c.ToCurrency} ${money(Number(c.Charge) || 0)}`} />
+            {/* the fee stored on the order (Charge), beside the rate; in the local currency (CAD), whichever side that is.
+                No fee: plain "0.00", as on the booking and review pages. */}
+            <DetailsField k="Fee" v={Number(c.Charge) > 0 ? `${c.FromCurrency === "CAD" ? c.FromCurrency : c.ToCurrency} ${money(Number(c.Charge))}` : "0.00"} />
             {c.ReceivingMethodLabel?.trim() && <DetailsField k="Receiving method" v={c.ReceivingMethodLabel} />}
             {/* right, so the two columns stay even (4 + 4) when a purpose was given */}
             {c.PurposeOfTransaction?.trim() && <DetailsField k="Purpose" v={c.PurposeOfTransaction.trim()} />}
