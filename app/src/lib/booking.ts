@@ -38,14 +38,47 @@ export function findQuote(pairs: ExchangePair[], from: string, to: string): Pair
   return null
 }
 
+// ── Pair limits (BaseMinAmount / BaseMaxAmount) ────────────────────────────────────────────────────────────────────
+// Same rules as the app's banknotePairLimits.ts (Front-end/src/pages/bankNotes/utils) and the back-end's guest quote:
+// the pair leg for the direction (Sell when giving CAD, Buy when giving foreign) carries BaseMinAmount / BaseMaxAmount,
+// checked against the FOREIGN amount (what create sends as ForeignAmount), in the foreign currency. Max is reported
+// first. A null / missing limit is not checked.
+
+export type PairLimits = { min: number | null; max: number | null; currency: string }
+export type PairLimitBreach = { kind: "min" | "max"; limit: number; currency: string }
+
+const pairLimitNumber = (v: unknown): number | null => {
+  if (v == null || v === "") return null
+  const n = Number(v)
+  return Number.isFinite(n) ? n : null
+}
+
+/** Limits for the chosen direction, or null when the pair isn't found. */
+export function pairLimits(pairs: ExchangePair[], from: string, to: string): PairLimits | null {
+  for (const p of pairs) {
+    const [ref, foreign] = p.Conversion.toUpperCase().split("/").map((c) => c.trim())
+    if (!ref || !foreign) continue
+    const fromRef = from === ref && to === foreign
+    const toRef = from === foreign && to === ref
+    if (!fromRef && !toRef) continue
+    const leg = fromRef ? p.Sell : p.Buy
+    if (!leg) return null
+    return { min: pairLimitNumber(leg.BaseMinAmount), max: pairLimitNumber(leg.BaseMaxAmount), currency: foreign }
+  }
+  return null
+}
+
+/** Which limit the foreign amount breaks, if any. No amount yet: nothing to report. */
+export function pairLimitBreach(limits: PairLimits | null, foreignAmount: number): PairLimitBreach | null {
+  if (!limits || !(foreignAmount > 0)) return null
+  if (limits.max != null && foreignAmount > limits.max) return { kind: "max", limit: limits.max, currency: limits.currency }
+  if (limits.min != null && foreignAmount < limits.min) return { kind: "min", limit: limits.min, currency: limits.currency }
+  return null
+}
+
 /** The API books by ForeignAmount. The calculator hands over what the customer gives (amount in `from`). */
 export function foreignAmountFor(q: PairQuote, amountInFrom: number): number {
   return q.fromRef ? round2(amountInFrom * q.rate) : round2(amountInFrom)
-}
-
-/** CAD value of a foreign amount, the back-end's localAmountFromForeign. */
-export function cadAmountFor(q: PairQuote, foreignAmount: number): number {
-  return round2(q.fromRef ? foreignAmount / q.rate : foreignAmount * q.rate)
 }
 
 /**

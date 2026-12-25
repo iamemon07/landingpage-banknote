@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState } from "react"
 import { api, ApiError } from "../api/client"
 import type { CreateResponse, ExchangePair } from "../api/types"
 import { RLBN } from "../config"
-import { cadAmountFor, findQuote, foreignAmountFor, money } from "../lib/booking"
+import { findQuote, foreignAmountFor, money, pairLimitBreach, pairLimits } from "../lib/booking"
+import { openContactUs } from "../lib/support"
 import { Alert, BookingSkeleton, Btn, Loading, Modal, Page, TextInput } from "../ui"
 
 type Props = {
@@ -39,8 +40,9 @@ export function Lock({ initial, onBooked }: Props) {
   const quote = pairs ? findQuote(pairs, from, to) : null
   const value = Number(amount)
   const foreign = quote && value > 0 ? foreignAmountFor(quote, value) : 0
-  const cad = quote && foreign ? cadAmountFor(quote, foreign) : 0
-  const overLimit = cad > RLBN.limitCad
+  // Pair Min / Max on the foreign amount (getExchangePairs BaseMinAmount / BaseMaxAmount), as the app's calculator
+  const breach = pairs && foreign ? pairLimitBreach(pairLimits(pairs, from, to), foreign) : null
+  const overLimit = !!breach
   const unavailable = !!pairs && !quote
 
   async function lock() {
@@ -120,10 +122,27 @@ export function Lock({ initial, onBooked }: Props) {
 
         {!pairs && !err && <Loading text="Loading today's rates…" />}
         {unavailable && <Alert>This currency pair isn't available for online booking right now.</Alert>}
-        {overLimit && (
-          <Alert tone="info">
-            Online bookings are up to CAD {money(RLBN.limitCad)}. For a larger amount, <a href={RLBN.signup}>create an account</a>{" "}
-            or <a href={RLBN.branch}>visit the branch</a>.
+        {breach && (
+          <Alert>
+            {breach.kind === "max" ? (
+              <>
+                To book amounts over {breach.currency} {money(breach.limit)}, please{" "}
+                <a
+                  href={RLBN.branch}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    openContactUs(RLBN.branch)
+                  }}
+                >
+                  contact us
+                </a>
+                .
+              </>
+            ) : (
+              <>
+                Minimum amount is {breach.currency} {money(breach.limit)}.
+              </>
+            )}
           </Alert>
         )}
         <Alert>{err}</Alert>

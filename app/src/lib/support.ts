@@ -37,6 +37,14 @@ export function clearClientServePagePath() {
   notifyPageChange()
 }
 
+/** The app's openClientServeContactUs: the chat with an empty input; without the chat, the branch page. */
+export function openContactUs(fallbackUrl: string) {
+  clearClientServePagePath()
+  const cs = window.ClientServe
+  if (cs) cs.open()
+  else window.location.href = fallbackUrl
+}
+
 /** Opens the chat with the report-a-problem context and a prefilled message; never auto-sends. */
 export function openReportProblem(requestId: string | null | undefined) {
   const cs = window.ClientServe

@@ -28,9 +28,8 @@ function rlbn_app_config() {
 		'version'  => RLBN_VERSION,
 		'home'     => home_url( '/' ),
 		'demo'     => (bool) rlbn_opt( 'demo' ),
-		'limitCad' => (int) rlbn_opt( 'limit_cad' ),
-		'signin'   => 'https://app.remitland.com/auth/sign-in',
-		'signup'   => 'https://app.remitland.com/auth/sign-up',
+		'signin'   => rlbn_app_link( '/auth/sign-in' ),
+		'signup'   => rlbn_app_link( '/auth/sign-up' ),
 		'terms'    => home_url( '/privacy-policy/#terms-conditions' ),
 		'branch'   => home_url( '/toronto-retail/' ),
 	);

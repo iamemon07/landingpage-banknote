@@ -5,7 +5,6 @@ export type RLBNConfig = {
   version: string // plugin version, added to asset URLs so a release replaces cached images
   home: string
   demo: boolean // every step answered in the browser with sample data
-  limitCad: number
   signin: string
   signup: string
   terms: string
@@ -18,9 +17,9 @@ const fallback: RLBNConfig = {
   version: "",
   home: "/",
   demo: true,
-  limitCad: 3000,
-  signin: "https://app.remitland.com/auth/sign-in",
-  signup: "https://app.remitland.com/auth/sign-up",
+  // the real links come from the App address setting (includes/page.php); no built-in app address here
+  signin: "/contact/",
+  signup: "/contact/",
   terms: "/privacy-policy/#terms-conditions",
   branch: "/toronto-retail/",
 }

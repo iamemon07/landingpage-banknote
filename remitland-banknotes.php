@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       RemitLand Bank Notes
  * Description:       Book foreign bank notes from the website without an account. Serves /book-bank-notes/ and connects it to the RemitLand API (guest banknote endpoints /banknote/public/*).
- * Version:           1.9.1
+ * Version:           1.9.4
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            RemitLand
@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'RLBN_VERSION', '1.9.1' );
+define( 'RLBN_VERSION', '1.9.4' );
 define( 'RLBN_FILE', __FILE__ );
 define( 'RLBN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'RLBN_URL', plugin_dir_url( __FILE__ ) );
@@ -57,7 +57,6 @@ function rlbn_for_site( $current ) {
 	return array(
 		'enabled'  => true,
 		'url'      => rlbn_page_url(),
-		'limitCad' => (int) rlbn_opt( 'limit_cad' ),
 		'test'     => (bool) rlbn_opt( 'demo' ),
 	);
 }

@@ -84,7 +84,7 @@ function rlbn_api_message( $data ) {
 	return '' === $msg ? 'The booking could not be completed.' : mb_substr( $msg, 0, 240 );
 }
 
-/** Guest exchange pairs, cached for a minute (the page and the CAD limit check both read them). */
+/** Guest exchange pairs, cached for a minute (the page and the pair checks before booking both read them). */
 function rlbn_pairs( $fresh = false ) {
 	$cached = $fresh ? false : get_transient( 'rlbn_pairs' );
 	if ( is_array( $cached ) ) {
@@ -125,6 +125,40 @@ function rlbn_reference_amount( $from, $to, $foreign ) {
 		return $from_ref ? $foreign / $rate : $foreign * $rate;
 	}
 	return null;
+}
+
+/**
+ * Pair Min / Max for a booking before it is created, with the same rule as the back-end's guest quote and the app:
+ * the leg for the direction (Sell when giving the reference currency, Buy when giving foreign) carries BaseMinAmount /
+ * BaseMaxAmount, checked against the foreign amount. Returns the message for the visitor, or '' when it fits (or the
+ * pair / a limit is unknown: the API then decides).
+ */
+function rlbn_pair_limit_error( $from, $to, $foreign ) {
+	$pairs = rlbn_pairs();
+	if ( is_wp_error( $pairs ) || ! is_array( $pairs ) ) {
+		return '';
+	}
+	foreach ( $pairs as $p ) {
+		$parts = array_map( 'trim', explode( '/', strtoupper( (string) ( $p['Conversion'] ?? '' ) ) ) );
+		if ( 2 !== count( $parts ) || ! in_array( $from, $parts, true ) || ! in_array( $to, $parts, true ) ) {
+			continue;
+		}
+		$leg = $from === $parts[0] ? ( $p['Sell'] ?? null ) : ( $p['Buy'] ?? null );
+		if ( ! is_array( $leg ) ) {
+			return '';
+		}
+		$cur = $parts[1];
+		$max = isset( $leg['BaseMaxAmount'] ) && is_numeric( $leg['BaseMaxAmount'] ) ? (float) $leg['BaseMaxAmount'] : null;
+		$min = isset( $leg['BaseMinAmount'] ) && is_numeric( $leg['BaseMinAmount'] ) ? (float) $leg['BaseMinAmount'] : null;
+		if ( null !== $max && $foreign > $max ) {
+			return sprintf( 'To book amounts over %s %s, please contact us.', $cur, number_format( $max, 2 ) );
+		}
+		if ( null !== $min && $foreign < $min ) {
+			return sprintf( 'Minimum amount is %s %s.', $cur, number_format( $min, 2 ) );
+		}
+		return '';
+	}
+	return '';
 }
 
 /**

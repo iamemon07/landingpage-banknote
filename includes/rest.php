@@ -118,14 +118,14 @@ function rlbn_route_book( WP_REST_Request $r ) {
 	if ( $foreign <= 0 ) {
 		return rlbn_error( 'amount', 'Please enter an amount.', 422 );
 	}
-	// Online bookings have a CAD cap. Checked here before the API creates anything (a small margin covers rounding to whole notes).
-	$limit = (int) rlbn_opt( 'limit_cad' );
-	$cad   = rlbn_reference_amount( $from, $to, $foreign );
-	if ( null === $cad ) {
+	// The pair must be offered with a live rate. Amount limits come only from the API (no CAD cap setting since 1.9.4).
+	if ( null === rlbn_reference_amount( $from, $to, $foreign ) ) {
 		return rlbn_error( 'route', 'This currency is not available for online booking right now.', 422 );
 	}
-	if ( $cad > $limit * 1.02 ) {
-		return rlbn_error( 'amount', sprintf( 'Online bookings are up to CAD %s. Sign up to exchange a larger amount.', number_format( $limit ) ), 422 );
+	// Pair Min / Max on the foreign amount (BaseMinAmount / BaseMaxAmount of the direction's leg), as the app and the API
+	$pair_limit = rlbn_pair_limit_error( $from, $to, $foreign );
+	if ( $pair_limit ) {
+		return rlbn_error( 'amount', $pair_limit, 422 );
 	}
 	return rlbn_answer(
 		rlbn_api_post(

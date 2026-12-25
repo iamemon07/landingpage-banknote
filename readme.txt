@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 1.9.1
+Stable tag: 1.9.4
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -18,6 +18,16 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 1.9.4 =
+* Removed the "Largest booking (CAD)" setting and its CAD cap. The amount limits come only from the API: each pair's BaseMinAmount / BaseMaxAmount (getExchangePairs), checked on the page before the rate is locked and again on the server, as in the app.
+
+= 1.9.3 =
+* New setting: App address (or RLBN_APP_URL in wp-config.php). Log in and Sign up go to <address>/auth/sign-in and /auth/sign-up instead of a built-in address; RemitLand Site uses it for Sign In and Open Account too. Empty: they go to the Contact page.
+* A setting given in wp-config.php (API address, App address) no longer clears the saved value when Settings are saved.
+
+= 1.9.2 =
+* Place an Order: the pair's minimum and maximum (BaseMinAmount / BaseMaxAmount from getExchangePairs, the public API) are checked on the foreign amount before the rate is locked, as in the app: "Minimum amount is USD 502.00." or "To book amounts over USD 10,000.00, please contact us." in red, and Lock Rate & Proceed stays off. The server checks the same before asking the API.
 
 = 1.9.1 =
 * Payment and receiving methods: the Min / Max is now checked in the method's own currency, as the back-end does at submit. When buying, the ways to pay us use the CAD amount you pay ("Minimum CAD 100.00"), not the foreign amount you get. Before, a CAD 109.40 order for USD 70.00 was blocked with "Minimum USD 100.00".

@@ -1,6 +1,7 @@
 <?php
 /**
- * Settings → RemitLand Bank Notes: on/off, Demo mode, API address, CAD limit, and a connection check.
+ * Settings → RemitLand Bank Notes: on/off, Demo mode, API address, App address, and a connection check.
+ * Amount limits come from the API (each pair's BaseMinAmount / BaseMaxAmount), not from a setting here.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -12,7 +13,7 @@ function rlbn_defaults() {
 		'enabled'   => false,
 		'demo'      => true,
 		'api_base'  => '',
-		'limit_cad' => 3000,
+		'app_url'   => '',
 	);
 }
 
@@ -25,6 +26,21 @@ function rlbn_opt( $key ) {
 function rlbn_api_base() {
 	$base = defined( 'RLBN_API_BASE' ) ? RLBN_API_BASE : (string) rlbn_opt( 'api_base' );
 	return untrailingslashit( trim( $base ) );
+}
+
+/**
+ * RemitLand web app address (Log in / Sign up / Open Account links), no trailing slash, e.g. https://app.example.com.
+ * wp-config may override it (RLBN_APP_URL). '' when not set: no built-in address. RemitLand Site reads it too.
+ */
+function rlbn_app_url() {
+	$url = defined( 'RLBN_APP_URL' ) ? RLBN_APP_URL : (string) rlbn_opt( 'app_url' );
+	return untrailingslashit( trim( (string) $url ) );
+}
+
+/** A web app link ('/auth/sign-in', '/auth/sign-up'); without an app address, the site's Contact page. */
+function rlbn_app_link( $path = '' ) {
+	$app = rlbn_app_url();
+	return '' !== $app ? $app . $path : home_url( '/contact/' );
 }
 
 add_action( 'admin_init', 'rlbn_register_settings' );
@@ -42,12 +58,17 @@ function rlbn_register_settings() {
 
 function rlbn_sanitize( $in ) {
 	$in    = (array) $in;
-	$limit = isset( $in['limit_cad'] ) ? (int) $in['limit_cad'] : 3000;
+	$saved = (array) get_option( RLBN_OPTION, array() );
+	// A field set in wp-config.php is disabled (not posted): keep its saved value then.
+	$url   = static function ( $key ) use ( $in, $saved ) {
+		$v = array_key_exists( $key, $in ) ? $in[ $key ] : ( $saved[ $key ] ?? '' );
+		return esc_url_raw( untrailingslashit( trim( (string) $v ) ) );
+	};
 	$out   = array(
 		'enabled'   => ! empty( $in['enabled'] ),
 		'demo'      => ! empty( $in['demo'] ),
-		'api_base'  => esc_url_raw( trim( (string) ( $in['api_base'] ?? '' ) ) ),
-		'limit_cad' => max( 1, min( $limit, 100000 ) ),
+		'api_base'  => $url( 'api_base' ),
+		'app_url'   => $url( 'app_url' ),
 	);
 	delete_transient( 'rlbn_pairs' );
 	rlbn_purge();
@@ -89,8 +110,12 @@ function rlbn_settings_page() {
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="rlbn_limit">Largest booking (CAD)</label></th>
-					<td><input id="rlbn_limit" type="number" min="1" step="1" name="<?php echo esc_attr( RLBN_OPTION ); ?>[limit_cad]" value="<?php echo esc_attr( (string) $o['limit_cad'] ); ?>"></td>
+					<th scope="row"><label for="rlbn_app">App address</label></th>
+					<td>
+						<input id="rlbn_app" class="regular-text code" type="url" name="<?php echo esc_attr( RLBN_OPTION ); ?>[app_url]" value="<?php echo esc_attr( $o['app_url'] ); ?>" placeholder="https://app.example.com" <?php disabled( defined( 'RLBN_APP_URL' ) ); ?>>
+						<p class="description">RemitLand web app, no trailing slash. Log in, Sign up and Open Account (here and on RemitLand Site) go to <code>&lt;address&gt;/auth/sign-in</code>, <code>/auth/sign-up</code> and <code>&lt;address&gt;</code>. Empty: they go to the Contact page.
+						<?php if ( defined( 'RLBN_APP_URL' ) ) : ?><br><b>Set in wp-config.php (RLBN_APP_URL).</b><?php endif; ?></p>
+					</td>
 				</tr>
 			</table>
 			<?php submit_button(); ?>
