@@ -72,9 +72,11 @@ export const soleActive = (list: Instruction[], ok: (i: Instruction) => boolean 
 }
 
 // ── Instruction limits (Min / Max) ─────────────────────────────────────────────────────────────────────────────────
-// create sends Min / Max on an instruction when RL_Banknote_Limitation has a row for it. The back-end checks them
-// against the FOREIGN amount (after the whole-note choice) at submit, for both the local and the foreign instruction,
-// so a method whose range the amount falls outside can't be picked. No Min / Max = no limit: the method stays open.
+// create sends Min / Max on an instruction when RL_Banknote_Limitation has a row for it, in that instruction's own
+// Currency. The back-end checks each one at submit against the amount in that currency, after the whole-note choice:
+// a local instruction (CAD: how the customer pays us when buying) against the CAD amount, a foreign one (Cash Pickup…)
+// against the foreign amount. So "Minimum CAD 100.00" on E-Transfer means CAD 100, not USD 100. A method whose range
+// the amount falls outside can't be picked. No Min / Max = no limit: the method stays open.
 
 const limitNumber = (v: unknown): number | null => {
   if (v == null || v === "") return null
@@ -82,16 +84,25 @@ const limitNumber = (v: unknown): number | null => {
   return Number.isFinite(n) ? n : null
 }
 
-/** The foreign-currency amount the limits apply to, after the whole-note choice (as the back-end's submit check). */
-export function limitAmount(c: CreateResponse, alignmentKey: string | null): number {
+/** The amount and currency an instruction's Min / Max apply to (its own currency), as the back-end's submit check. */
+export function limitAmount(c: CreateResponse, i: Instruction, alignmentKey: string | null): { amount: number; currency: string } {
   const { pay, get } = chosenAmounts(c, alignmentKey)
-  return foreignSide(c).payout ? get : pay
+  const fallback = i.CurrencyType === "ForeignCurrency" ? foreignSide(c).currency : "CAD"
+  const currency = String(i.Currency || fallback).toUpperCase()
+  if (currency === c.FromCurrency) return { amount: pay, currency }
+  if (currency === c.ToCurrency) return { amount: get, currency }
+  // a currency outside the pair: fall back to the side the instruction belongs to
+  const local = i.CurrencyType !== "ForeignCurrency"
+  const fromIsLocal = c.FromCurrency === "CAD"
+  return { amount: local === fromIsLocal ? pay : get, currency: local === fromIsLocal ? c.FromCurrency : c.ToCurrency }
 }
 
-/** null when the amount fits the instruction's Min / Max (or it has none), otherwise why it doesn't. */
-export function limitIssue(i: Instruction, amount: number, currency: string): string | null {
+/** null when the amount fits the instruction's Min / Max (or it has none), otherwise why it doesn't, in its currency. */
+export function limitIssue(c: CreateResponse, i: Instruction, alignmentKey: string | null): string | null {
   const min = limitNumber(i.Min)
   const max = limitNumber(i.Max)
+  if (min == null && max == null) return null
+  const { amount, currency } = limitAmount(c, i, alignmentKey)
   if (min != null && amount < min) return `Minimum ${currency} ${money(min)}`
   if (max != null && amount > max) return `Maximum ${currency} ${money(max)}`
   return null
@@ -100,7 +111,7 @@ export function limitIssue(i: Instruction, amount: number, currency: string): st
 /** Active and the amount fits its Min / Max. */
 export function isSelectable(c: CreateResponse, i: Instruction | null | undefined, alignmentKey: string | null): i is Instruction {
   if (!i?.IsActive) return false
-  return limitIssue(i, limitAmount(c, alignmentKey), foreignSide(c).currency) == null
+  return limitIssue(c, i, alignmentKey) == null
 }
 
 /** Card icon key from the API (package, van, money, bank, receipt, interac), with the in-app fallback. */

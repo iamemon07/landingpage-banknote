@@ -13,10 +13,8 @@ import {
   EMAIL_RE,
   customerCountry,
   findInstruction,
-  foreignSide,
   isBuying,
   isSelectable,
-  limitAmount,
   limitIssue,
   isNoteField,
   isOther,
@@ -99,10 +97,8 @@ export function Details(p: Props) {
   // Selling foreign notes: the only way in is usually cash at a branch, picked for the customer (as in the app).
   const onChoices = p.onChoices
   const { pay, get } = chosenAmounts(booking, ch.alignmentKey)
-  // Min / Max of each method, against the foreign amount after the whole-note choice (as the back-end checks at submit)
-  const amount = limitAmount(booking, ch.alignmentKey)
-  const currency = foreignSide(booking).currency
-  const limitOf = (i: Instruction) => (i.IsActive ? limitIssue(i, amount, currency) : null)
+  // Min / Max of each method, in the method's own currency after the whole-note choice (as the back-end checks at submit)
+  const limitOf = (i: Instruction) => (i.IsActive ? limitIssue(booking, i, ch.alignmentKey) : null)
   const soleForeign = buying ? null : soleActive(booking.ForeignInstructions, (i) => limitOf(i) == null)
 
   const errs = detailsErrors(booking, c, ch)

@@ -83,9 +83,9 @@ export type Instruction = {
   ExpiryExplanation: string | null
   /** Payout fee in Currency (CAD). On local, non-cash instructions when the customer receives CAD (banknote/public/create). */
   FEE?: number | null
-  /** Smallest foreign-currency amount this method allows (RL_Banknote_Limitation). Missing / null = no minimum. */
+  /** Smallest amount this method allows, in its own Currency (RL_Banknote_Limitation). Missing / null = no minimum. */
   Min?: number | null
-  /** Largest foreign-currency amount this method allows (RL_Banknote_Limitation). Missing / null = no maximum. */
+  /** Largest amount this method allows, in its own Currency (RL_Banknote_Limitation). Missing / null = no maximum. */
   Max?: number | null
 }
 

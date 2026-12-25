@@ -1,7 +1,7 @@
 === RemitLand Bank Notes ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 1.9.0
+Stable tag: 1.9.1
 License: Proprietary
 
 Book foreign bank notes from the website without an account, connected to the RemitLand API's guest banknote endpoints.
@@ -18,6 +18,9 @@ Book foreign bank notes from the website without an account, connected to the Re
 * Do not run together with "RemitLand Booking": both serve /book-bank-notes/. This plugin pauses itself if that one is active.
 
 == Changelog ==
+
+= 1.9.1 =
+* Payment and receiving methods: the Min / Max is now checked in the method's own currency, as the back-end does at submit. When buying, the ways to pay us use the CAD amount you pay ("Minimum CAD 100.00"), not the foreign amount you get. Before, a CAD 109.40 order for USD 70.00 was blocked with "Minimum USD 100.00".
 
 = 1.9.0 =
 * Booking page: once the rate is locked, the address names the booking: /book-bank-notes/?booking=<RequestId> (still no amount, rate or currencies). It only identifies the booking; a refresh restores it from this tab, and another booking's link doesn't restore this one. Starting over after the lock ends clears it.
